@@ -60,6 +60,7 @@ class GameState:
     inventory: Counter = field(default_factory=Counter)
     money: int = 0
     bestiary: set[tuple[str, int]] = field(default_factory=set)
+    scan_depth: dict[tuple[str, int], int] = field(default_factory=dict)  # Scan level per type
     portals: dict[str, PortalProgress] = field(default_factory=dict)
     opened: list[str] = field(default_factory=list)  # portals that have gone live
     flags: set[str] = field(default_factory=set)
@@ -114,6 +115,7 @@ class GameState:
             "inventory": dict(self.inventory),
             "money": self.money,
             "bestiary": sorted([list(k) for k in self.bestiary]),
+            "scan_depth": sorted([[k[0], k[1], v] for k, v in self.scan_depth.items()]),
             "portals": {k: {"checkpoint": v.checkpoint, "completed": v.completed}
                         for k, v in self.portals.items()},
             "opened": list(self.opened),
@@ -137,6 +139,7 @@ class GameState:
             inventory=Counter(d["inventory"]),
             money=d["money"],
             bestiary={tuple(k) for k in d["bestiary"]},
+            scan_depth={(e[0], e[1]): e[2] for e in d.get("scan_depth", [])},
             portals={k: PortalProgress(**v) for k, v in d["portals"].items()},
             opened=list(d["opened"]),
             flags=set(d["flags"]),

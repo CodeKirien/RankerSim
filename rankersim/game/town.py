@@ -219,7 +219,7 @@ def start_trial(state: GameState, rng: random.Random | None = None,
         raise ValueError("you can't take the trial while down")
     clock.authorize_portal(state, config)
     return Battle([me], trials()[nxt]["enemies"], state.inventory, rng=rng,
-                  bestiary=state.bestiary)
+                  bestiary=state.bestiary, scan_depth=state.scan_depth)
 
 
 def finish_trial(state: GameState, battle: Battle,

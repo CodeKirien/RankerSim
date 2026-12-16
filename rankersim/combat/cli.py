@@ -36,12 +36,14 @@ def auto_choice(b: Battle, opts: list[Action], rng: random.Random) -> Action:
 def run_battle(b: Battle, auto: bool = False, rng: random.Random | None = None,
                read: Callable[[str], str] = input,
                write: Callable[[str], None] = print,
-               menu: Callable[[str, list[str]], int] | None = None) -> str:
+               menu: Callable[[str, list[str]], int] | None = None,
+               forecast: Callable | None = None) -> str:
     """Drive one battle with numbered menus (or the auto policy) to its end.
 
     With `menu` (title, options -> 0-based choice), choices go through it
     instead of `read`, and the status lines are left to the interface (the
-    browser version draws them in its sidebar)."""
+    browser version draws them in its sidebar). With `forecast` (battle,
+    actor, action), the interface shows the forecast instead of the text box."""
     rng = rng or random.Random()
     shown = 0
     while True:
@@ -81,7 +83,10 @@ def run_battle(b: Battle, auto: bool = False, rng: random.Random | None = None,
                     if t == len(group):
                         continue
                     o = group[t]
-                write(render_forecast(b, actor, o))
+                if forecast is not None:
+                    forecast(b, actor, o)
+                else:
+                    write(render_forecast(b, actor, o))
                 if menu("Commit?", ["Commit", "Back"]) == 0:
                     write(f"{actor.name}: {o.label()}")
                     b.act(o)

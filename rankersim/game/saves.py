@@ -15,7 +15,7 @@ from typing import Any, Callable
 from ..config import default_config
 from .state import BASE, GATE, PORTAL, WORLD, GameState
 
-SAVE_VERSION = 4
+SAVE_VERSION = 5
 
 
 def _v0_to_v1(state: dict[str, Any]) -> dict[str, Any]:
@@ -68,8 +68,24 @@ def _v3_to_v4(state: dict[str, Any]) -> dict[str, Any]:
     return state
 
 
+def _v4_to_v5(state: dict[str, Any]) -> dict[str, Any]:
+    """v4 called the Scan skill "Libra" and kept no scan depth (old scans
+    count as level 1)."""
+    def rename(c: dict[str, Any]) -> dict[str, Any]:
+        c = dict(c)
+        c["skills"] = {("scan" if k == "libra" else k): v for k, v in c["skills"].items()}
+        c["tag_counts"] = [["scan" if t == "libra" else t, s, n] for t, s, n in c["tag_counts"]]
+        return c
+
+    state = dict(state)
+    state["party"] = [rename(c) for c in state["party"]]
+    state["bench"] = [rename(c) for c in state.get("bench", [])]
+    state.setdefault("scan_depth", [])
+    return state
+
+
 MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
-    0: _v0_to_v1, 1: _v1_to_v2, 2: _v2_to_v3, 3: _v3_to_v4}
+    0: _v0_to_v1, 1: _v1_to_v2, 2: _v2_to_v3, 3: _v3_to_v4, 4: _v4_to_v5}
 
 
 def migrate(version: int, state: dict[str, Any]) -> dict[str, Any]:

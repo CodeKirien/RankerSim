@@ -98,6 +98,17 @@ def test_arc_checkpoint_saved_when_portal_opens_and_kept_separately(saves, state
     assert len(saves.list_checkpoints()) == 1
 
 
+def test_v4_saves_rename_libra_to_scan(state):
+    old = state.to_dict()
+    me = old["party"][0]
+    me["skills"]["libra"] = me["skills"].pop("scan")
+    me["tag_counts"].append(["libra", None, 4])
+    del old["scan_depth"]
+    new = GameState.from_dict(migrate(4, old))
+    assert new.protagonist.has("scan") and not new.protagonist.has("libra")
+    assert new.protagonist.tag_counts[("scan", None)] == 4 and new.scan_depth == {}
+
+
 def test_old_saves_migrate_and_newer_ones_are_refused(saves, state):
     old = state.to_dict()
     old["gold"] = old.pop("money")

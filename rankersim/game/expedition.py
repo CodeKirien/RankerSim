@@ -212,7 +212,8 @@ class Expedition:
             self.pending = room
             self._pending_at = (f, i)
             result.battle = Battle(self.state.party, room.enemies, self.state.inventory,
-                                   rng=self.rng, bestiary=self.state.bestiary)
+                                   rng=self.rng, bestiary=self.state.bestiary,
+                                   scan_depth=self.state.scan_depth)
             return result
         self._move(f, i)
         if room.type == "treasure" and room.loot:

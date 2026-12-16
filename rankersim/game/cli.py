@@ -56,6 +56,18 @@ class Game:
                 return int(raw) - 1
             self.write("Pick a number from the list.")
 
+    def hub_menu(self, title: str, options: list[str]) -> int:
+        """A place's main menu (town, gate, room, base). The browser shows these
+        as the main buttons and everything else as pop-ups."""
+        return self.menu(title, options)
+
+    def title_menu(self, title: str, options: list[str]) -> int:
+        return self.menu(title, options)
+
+    def sleep(self) -> None:
+        for line in clock.sleep(self.state):
+            self.write(line)
+
     def party_status(self) -> None:
         for ch in self.state.party:
             max_hp, max_mana = party_pools(ch, len(self.state.party))
@@ -165,7 +177,7 @@ class Game:
             self.write("Goodbye.")
 
     def title(self) -> None:
-        choice = self.menu("[Placeholder title]", ["New game", "Load", "Quit"])
+        choice = self.title_menu("[Placeholder title]", ["New game", "Load", "Quit"])
         if choice == 2:
             raise Quit
         if choice == 0:
@@ -207,7 +219,7 @@ class Game:
         if not s.rent.housed:
             options.append("Rent a new home")
         options += ["Sleep", "Save", "Load", "Quit to title"]
-        choice = self.menu(self.header(), options)
+        choice = self.hub_menu(self.header(), options)
         if choice < len(open_ones):
             Expedition.go_to_gate(s, open_ones[choice])
             return True
@@ -239,8 +251,7 @@ class Game:
             if self.attempt(clock.rent_home, s):
                 self.write("You move into a new place. [placeholder]")
         elif action == "Sleep":
-            for line in clock.sleep(s):
-                self.write(line)
+            self.sleep()
         elif action == "Save":
             self.save_menu()
         elif action == "Load":
@@ -299,7 +310,7 @@ class Game:
         options = ["Fight" + ("" if ex.biome.encounters >= 1 else " (none left today)")]
         options += [f"Gather: {n['name']} ({int(ex.biome.nodes[n['id']])} left)" for n in nodes]
         options += ["Party", "Items", "Save", "Leave the base"]
-        pick = self.menu(f"{base.describe(s, ex.biome_id)}\n{clock.describe(s)}", options)
+        pick = self.hub_menu(f"{base.describe(s, ex.biome_id)}\n{clock.describe(s)}", options)
         if pick == 0:
             started = self.attempt(ex.fight)
             if started is None:
@@ -461,7 +472,7 @@ class Game:
         portal_id = self.state.location["portal"]
         p = portals()[portal_id]
         cp = self.state.progress(portal_id).checkpoint
-        choice = self.menu(f"{self.where()}  [{p.rank}-rank]  {p.description}\n"
+        choice = self.hub_menu(f"{self.where()}  [{p.rank}-rank]  {p.description}\n"
                            f"{clock.describe(self.state)}",
                            ["Enter (uses today's entry and a slot)", "Party", "Items", "Save",
                             "Back to the city"])
@@ -493,7 +504,7 @@ class Game:
         go = (f"Go on (floor {nxt[0] + 1})" if nxt else "Go on")
         options = [go, "Party", "Items", "Save" + ("" if ex.in_safe_room else " (safe rooms only)"),
                    "Leave the portal" + ("" if ex.can_leave else " (safe rooms only)")]
-        choice = self.menu(title, options)
+        choice = self.hub_menu(title, options)
         if choice == 0:
             self.next_room(ex)
         elif choice == 1:

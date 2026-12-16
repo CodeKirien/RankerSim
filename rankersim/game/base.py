@@ -200,7 +200,7 @@ class BaseExpedition:
         log = tick_conditions(self.state)
         group = self.rng.choice(self.definition["encounters"])
         self.battle = Battle(self.state.party, group, self.state.inventory, rng=self.rng,
-                             bestiary=self.state.bestiary)
+                             bestiary=self.state.bestiary, scan_depth=self.state.scan_depth)
         return self.battle, log
 
     def finish_fight(self, config: Mapping[str, Any] | None = None) -> tuple[str, Loot, list[str]]:

@@ -145,7 +145,10 @@ bolt_base = 2.0
 bolt_accuracy = 60.0
 # Accuracy of an unarmed (Brawling) attack, standing in for a weapon's.
 unarmed_accuracy = 65.0
-libra_mana = 3.0
+# Scan always works. The scanner's Scan level decides how much it reveals
+# (levels at which each layer opens); the deepest scan of a type is kept.
+scan_mana = 3.0
+scan_reveal = { stats = 1, affinities = 5, moves = 10, drops = 15 }
 # Healing trains like an even match (challenge 1.0): XP uses the HP actually
 # restored, in damage units (display HP / display_scale), as the difficulty.
 heal_xp_raw = 50.0

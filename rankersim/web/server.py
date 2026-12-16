@@ -25,33 +25,61 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from ..combat.battle import ENEMY, Battle, Combatant, party_pools
 from ..combat.cli import run_battle
-from ..combat.rules import CombatRules
-from ..game import clock
+from ..combat.view import forecast_info
+from ..game import bonds, clock, gear, town
 from ..game.cli import Game, Quit
+from ..game.expedition import use_item
 from ..game.saves import SaveManager
+from . import views
+from .views import sidebar
 
 STATIC = Path(__file__).parent / "static"
 MAX_PAGES = 300
 WAIT_SECONDS = 30
 RECENT = 4  # earlier pages sent along with the current one
+MAX_EVENTS = 20
+
+
+def _notice(text: str, bad: bool = False) -> dict[str, Any]:
+    return {"text": text, "bad": bad}
 
 
 class WebGame(Game):
-    """The terminal game with its menus routed to the browser."""
+    """The terminal game with its menus routed to the browser.
+
+    Menus come in styles the browser draws differently: "title", "hub" (a
+    place's main buttons), "battle", and "popup" (everything else). Items,
+    Party and the shop are full screens that answer with actions instead of
+    menu choices."""
 
     def __init__(self, runner: "Runner", saves: SaveManager | None, seed: int | None):
         super().__init__(saves, auto=False, seed=seed, read=self._no_read, write=runner.write)
         self.runner = runner
         self.battle = None
+        self.forecast: dict | None = None
 
     @staticmethod
     def _no_read(prompt: str) -> str:
         raise RuntimeError("the browser version answers through menus only")
 
+    # --- menus
     def menu(self, title: str, options: list[str]) -> int:
-        return self.runner.ask(title, options)
+        return self.runner.ask(title, options, "popup")
+
+    def hub_menu(self, title: str, options: list[str]) -> int:
+        return self.runner.ask(title, options, "hub")
+
+    def title_menu(self, title: str, options: list[str]) -> int:
+        return self.runner.ask(title, options, "title")
+
+    def battle_menu(self, title: str, options: list[str]) -> int:
+        if title != "Commit?":
+            self.forecast = None
+        try:
+            return self.runner.ask(title, options, "battle")
+        finally:
+            self.forecast = None
 
     def header(self) -> str:
         # Where, when, money and rank are always on screen in the browser.
@@ -61,22 +89,117 @@ class WebGame(Game):
         self.battle = battle
         try:
             return run_battle(battle, False, self.rng, self._no_read, self.write,
-                              menu=self.menu)
+                              menu=self.battle_menu, forecast=self._show_forecast)
         finally:
             self.battle = None
+            self.forecast = None
+
+    def _show_forecast(self, b, actor, action) -> None:
+        self.forecast = forecast_info(b, actor, action)
+
+    def sleep(self) -> None:
+        before = clock.describe(self.state)
+        super().sleep()
+        self.runner.event("sleep", {"before": before, "after": clock.describe(self.state)})
+
+    # --- full screens
+    def _screen(self, kind: str, build, handle) -> None:
+        """Show a screen until it's closed; each action goes to `handle`, which
+        returns the lines to report (or raises ValueError to refuse)."""
+        notice = None
+        while True:
+            act = self.runner.ask_screen(kind, build(self, notice))
+            if act.get("do") == "close":
+                return
+            try:
+                log = handle(act)
+            except (ValueError, KeyError, TypeError, IndexError) as e:
+                notice = _notice(str(e).strip("'\"").capitalize() or "That didn't work.", True)
+                continue
+            for line in log:
+                self.write(line)
+            notice = _notice(" ".join(log)) if log else None
+
+    def item_menu(self) -> None:
+        s = self.state
+
+        def handle(act: dict) -> list[str]:
+            do = act.get("do")
+            if do == "use":
+                return [use_item(s, str(act["item"]), int(act["member"]))]
+            if do == "equip":
+                return gear.equip(s, int(act["member"]), str(act["item"]), act.get("slot"))
+            if do == "unequip":
+                return gear.unequip(s, int(act["member"]), str(act["slot"]))
+            raise ValueError("unknown action")
+
+        self._screen("inventory", views.inventory_data, handle)
+
+    def shop(self) -> None:
+        s = self.state
+
+        def handle(act: dict) -> list[str]:
+            do = act.get("do")
+            cart = {str(k): int(v) for k, v in dict(act.get("cart") or {}).items() if int(v) > 0}
+            if not cart:
+                raise ValueError("the cart is empty")
+            if not clock.open_now(s, "shop_slots"):
+                raise ValueError(f"the shop is closed in the {clock.slot_name(s)}")
+            if do == "buy":
+                if any(i not in town.shop_stock() for i in cart):
+                    raise ValueError("the shop doesn't sell that")
+                cost = sum(town.buy_price(i) * n for i, n in cart.items())
+                if cost > s.money:
+                    raise ValueError(f"that costs {cost} and you have {s.money}")
+                for i, n in cart.items():
+                    town.buy(s, i, n)
+                return [f"Bought {', '.join(f'{views.items()[i].name} x{n}' for i, n in cart.items())}"
+                        f" for {cost}."]
+            if do == "sell":
+                for i, n in cart.items():
+                    if s.inventory[i] < n:
+                        raise ValueError(f"you don't have {n} {views.items()[i].name}")
+                total = sum(town.sell(s, i, n) for i, n in cart.items())
+                return [f"Sold {', '.join(f'{views.items()[i].name} x{n}' for i, n in cart.items())}"
+                        f" for {total}."]
+            raise ValueError("unknown action")
+
+        self._screen("shop", views.shop_data, handle)
+
+    def party_status(self) -> None:
+        s = self.state
+
+        def handle(act: dict) -> list[str]:
+            do, cid = act.get("do"), str(act.get("companion"))
+            ch = s.companion(cid)
+            if do == "tactic":
+                bonds.set_tactic(s, cid, str(act["tactic"]))
+                return [f"{ch.name} will fight: {ch.tactic.title()}."]
+            if do == "join":
+                bonds.join(s, cid)
+                return [f"{ch.name} joins the party."]
+            if do == "leave":
+                bonds.leave(s, cid)
+                return [f"{ch.name} leaves the party."]
+            raise ValueError("unknown action")
+
+        self._screen("party", views.party_data, handle)
 
 
 class Runner:
-    """One game in a background thread, paused at each menu until a click."""
+    """One game in a background thread, paused at each menu or screen until
+    the browser answers."""
 
     def __init__(self, saves: SaveManager | None = None, seed: int | None = None):
         self.cond = threading.Condition()
         self.pages: list[list[str]] = [[]]
-        self.prompt: tuple[str, list[str]] | None = None
-        self.choice: int | None = None
-        self.asked = 0  # how many menus have been shown
+        self.prompt: dict[str, Any] | None = None  # the menu or screen waiting
+        self.answer: Any = None
+        self.asked = 0  # how many prompts have been shown
         self.finished = False
         self.error: str | None = None
+        self.events: list[dict[str, Any]] = []
+        self.event_count = 0
         self.game = WebGame(self, saves, seed)
         self.thread = threading.Thread(target=self._run, daemon=True)
         self.thread.start()
@@ -100,35 +223,56 @@ class Runner:
         with self.cond:
             self.pages[-1].extend(str(text).split("\n"))
 
-    def ask(self, title: str, options: list[str]) -> int:
+    def event(self, kind: str, data: dict[str, Any]) -> None:
         with self.cond:
-            self.prompt = (title, list(options))
+            self.event_count += 1
+            self.events.append({"id": self.event_count, "kind": kind, **data})
+            del self.events[:-MAX_EVENTS]
+
+    def _wait(self, prompt: dict[str, Any]) -> Any:
+        with self.cond:
+            self.prompt = prompt
             self.asked += 1
             self.cond.notify_all()
-            while self.choice is None:
+            while self.answer is None:
                 self.cond.wait()
-            choice, self.choice, self.prompt = self.choice, None, None
-            return choice
+            answer, self.answer, self.prompt = self.answer, None, None
+            return answer
+
+    def ask(self, title: str, options: list[str], style: str = "popup") -> int:
+        return self._wait({"type": "menu", "title": title, "options": list(options),
+                           "style": style})
+
+    def ask_screen(self, kind: str, data: dict[str, Any]) -> dict[str, Any]:
+        return self._wait({"type": "screen", "kind": kind, "data": data})
 
     # --- called from the web server
     def wait_for(self, asked: int) -> None:
-        """Wait until the game shows a menu after the `asked`-th one, or ends."""
+        """Wait until the game shows a prompt after the `asked`-th one, or ends."""
         with self.cond:
             self.cond.wait_for(lambda: self.asked > asked or self.finished, WAIT_SECONDS)
 
-    def choose(self, index: int) -> None:
+    def _answer(self, kind: str, answer: Any) -> None:
         with self.cond:
-            if self.prompt is None:
-                raise ValueError("the game isn't waiting for a choice")
-            if not 0 <= index < len(self.prompt[1]):
+            if self.prompt is None or self.prompt["type"] != kind:
+                raise ValueError(f"the game isn't waiting for a {kind}")
+            if kind == "menu" and not 0 <= answer < len(self.prompt["options"]):
                 raise ValueError("no such choice")
             if any(line.strip() for line in self.pages[-1]):
                 self.pages.append([])
                 del self.pages[:-MAX_PAGES]
             asked = self.asked
-            self.choice = index
+            self.answer = answer
             self.cond.notify_all()
         self.wait_for(asked)
+
+    def choose(self, index: int) -> None:
+        self._answer("menu", index)
+
+    def act(self, action: dict[str, Any]) -> None:
+        if not isinstance(action, dict) or not action.get("do"):
+            raise ValueError("an action needs a 'do'")
+        self._answer("screen", dict(action))
 
     def page(self, i: int) -> list[str]:
         with self.cond:
@@ -136,13 +280,20 @@ class Runner:
 
     def snapshot(self) -> dict[str, Any]:
         with self.cond:
-            title, options = self.prompt if self.prompt else ("", [])
+            p = self.prompt or {}
+            menu = p if p.get("type") == "menu" else None
+            screen = p if p.get("type") == "screen" else None
             return {
                 "page": self._trimmed(self.pages[-1]),
                 "page_count": len(self.pages),
                 # The pages just before this one, so the log reads as one story.
-                "recent": [self._trimmed(p) for p in self.pages[-1 - RECENT:-1]],
-                "prompt": {"title": title, "options": options},
+                "recent": [self._trimmed(pg) for pg in self.pages[-1 - RECENT:-1]],
+                "prompt": ({"title": menu["title"], "options": menu["options"],
+                            "style": menu["style"]} if menu else
+                           {"title": "", "options": [], "style": "screen"}),
+                "screen": {"kind": screen["kind"], "data": screen["data"]} if screen else None,
+                "forecast": self.game.forecast,
+                "events": list(self.events),
                 "finished": self.finished,
                 "error": self.error,
                 "sidebar": sidebar(self.game),
@@ -154,78 +305,6 @@ class Runner:
         while out and not out[0].strip():
             out.pop(0)
         return out
-
-
-# --- the sidebar ----------------------------------------------------------------------------------
-def _pool(cur: float | None, top: float) -> dict[str, int]:
-    return {"cur": round(top if cur is None else cur), "max": round(top)}
-
-
-BANDS = (("Critical", "Wounded", "Healthy"), ("Low", "Mid", "High"))
-
-
-def _gauge(b: Battle, e: Combatant, cur: float, top: float, words: tuple[str, ...]) -> dict:
-    """An enemy's bar: exact once scanned, otherwise only a rough band (Low/Mid/High)."""
-    frac = max(0.0, min(1.0, cur / top)) if top else 0.0
-    if b.scanned(e):
-        return {"cur": round(cur), "max": round(top), "frac": frac, "exact": True}
-    band = 0 if frac < 1 / 3 else 1 if frac < 2 / 3 else 2
-    return {"band": words[band], "frac": (band + 1) / 3, "exact": False}
-
-
-def _member(c: Combatant, current: Combatant | None) -> dict[str, Any]:
-    return {"name": c.name, "hp": _pool(c.hp, c.max_hp), "mp": _pool(c.mana, c.max_mana),
-            "sp": _pool(c.stamina, c.max_stamina), "down": c.down,
-            "statuses": sorted(c.statuses), "acting": c is current}
-
-
-def _enemy(b: Battle, e: Combatant) -> dict[str, Any]:
-    state = "fled" if e.fled else "defeated" if e.down else "active"
-    return {"name": e.name, "state": state, "acting": e is b.current,
-            "hp": _gauge(b, e, e.hp, e.max_hp, BANDS[0]),
-            "stagger": _gauge(b, e, e.stagger, e.stagger_max, BANDS[1]),
-            "staggered": e.staggered, "pressured": e.pressured,
-            "statuses": sorted(e.statuses), "scanned": b.scanned(e)}
-
-
-def sidebar(game: WebGame) -> dict[str, Any] | None:
-    s = game.state
-    if s is None:
-        return None
-    me = s.protagonist
-    attrs = me.attributes()
-    out: dict[str, Any] = {
-        "name": me.name,
-        "rank": s.rank,
-        "money": s.money,
-        "when": clock.describe(s),
-        "where": game.where(),
-        "rent_owed": s.rent.owed,
-        "housed": s.rent.housed,
-        "attributes": {k: round(v) for k, v in attrs.items()},
-        "attribute_total": round(sum(attrs.values())),
-        "party": [],
-        "battle": None,
-    }
-    b = game.battle
-    if b is not None:
-        out["party"] = [_member(c, b.current) for c in b.party]
-        out["battle"] = {
-            "enemies": [_enemy(b, e) for e in b.enemies],
-            "queue": [{"name": c.name, "enemy": c.side == ENEMY} for c in b.queue_preview(6)],
-            "insight": b.insight,
-        }
-    else:
-        rules = CombatRules.from_config()
-        for ch in s.party:
-            max_hp, max_mana = party_pools(ch, len(s.party))
-            a = ch.attributes()
-            out["party"].append({  # Stamina refills at the start of every fight.
-                "name": ch.name, "hp": _pool(ch.hp, max_hp), "mp": _pool(ch.mana, max_mana),
-                "sp": _pool(None, rules.max_stamina(a["END"], a["STR"])), "down": ch.down,
-                "statuses": sorted(ch.conditions), "acting": False,
-            })
-    return out
 
 
 # --- HTTP -------------------------------------------------------------------------------------------
@@ -287,6 +366,12 @@ def make_handler(app: App):
             if url.path == "/api/choose":
                 try:
                     app.runner.choose(int(body["index"]))
+                except (KeyError, TypeError, ValueError) as e:
+                    return self._json({"error": str(e)}, 400)
+                return self._json(app.runner.snapshot())
+            if url.path == "/api/act":
+                try:
+                    app.runner.act(body["action"])
                 except (KeyError, TypeError, ValueError) as e:
                     return self._json({"error": str(e)}, 400)
                 return self._json(app.runner.snapshot())

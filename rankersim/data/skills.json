@@ -812,13 +812,13 @@
   ]
  },
  {
-  "id": "libra",
-  "name": "Libra",
+  "id": "scan",
+  "name": "Scan",
   "kind": "subskill",
   "parent": "analysis",
   "activity": "rare",
   "listens_for": [
-   "libra"
+   "scan"
   ],
   "unlock": [
    {

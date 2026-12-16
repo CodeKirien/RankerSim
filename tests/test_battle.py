@@ -1,4 +1,4 @@
-"""Phase 3 tests: the battle engine (queue, attacks, stagger, statuses, Libra...)."""
+"""Phase 3 tests: the battle engine (queue, attacks, stagger, statuses, Scan...)."""
 
 import random
 from dataclasses import replace
@@ -197,19 +197,50 @@ def test_stagger_bar_sizes():
     assert battle(foes=[plain]).enemies[0].stagger_max == 200
 
 
-# --- Libra, bestiary, and forecast ranges --------------------------------------------------
+# --- Scan, bestiary, and forecast ranges --------------------------------------------------
 def test_unscanned_forecast_shows_ranges_scanned_is_exact():
-    me = hero(analysis=10, libra=50)
+    me = hero(analysis=10, scan=50)
     b = battle(party=[me], ambush="party", rng=FixedRng(0.01))
     foe = b.enemies[0]
     text = render_forecast(b, b.party[0], Action("attack", foe))
     assert "–" in text and "STAGGER +?" in text
     assert "Healthy" in status_line(b, foe)
-    attack(b, kind="libra")
+    attack(b, kind="scan")
     assert b.scanned(foe)
     text = render_forecast(b, b.party[0], Action("attack", foe))
     assert "STAGGER +?" not in text and "%" in text
     assert "HP " in status_line(b, foe)
+
+
+def test_scan_never_fails_and_trains():
+    me = hero(scan=1)
+    b = battle(party=[me], ambush="party", rng=FixedRng(0.999))  # worst possible roll
+    foe = b.enemies[0]
+    assert b.profile(b.party[0], Action("scan", foe)).hit_chance == 100
+    attack(b, kind="scan")
+    assert b.scanned(foe) and "Scan: Goblin analysed." in b.log
+    assert me.skills["scan"].xp > 0 or me.level("scan") > 1
+
+
+def test_scan_level_sets_how_much_is_revealed():
+    shallow = battle(party=[hero(scan=3)], ambush="party")
+    attack(shallow, kind="scan")
+    foe = shallow.enemies[0]
+    assert shallow.reveals(foe, "stats") and not shallow.reveals(foe, "affinities")
+    deep = battle(party=[hero(scan=12)], ambush="party", scan_depth=dict(shallow.scan_depth),
+                  bestiary=set(shallow.bestiary))
+    attack(deep, kind="scan")
+    foe = deep.enemies[0]
+    assert deep.reveals(foe, "affinities") and deep.reveals(foe, "moves")
+    assert not deep.reveals(foe, "drops")
+    # A weaker scan later never forgets what a deeper one learned.
+    again = battle(party=[hero(scan=2)], ambush="party", scan_depth=deep.scan_depth,
+                   bestiary=deep.bestiary)
+    attack(again, kind="scan")
+    assert again.reveals(again.enemies[0], "moves")
+    # Old saves knew types without a depth: those count as level 1.
+    old = battle(bestiary={("goblin", 0)})
+    assert old.scan_level(old.enemies[0]) == 1
 
 
 def test_scan_knowledge_is_per_type_and_carries_over():

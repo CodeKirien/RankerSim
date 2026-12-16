@@ -6,8 +6,17 @@ from ..forecast import format_chance, format_percent, format_value, render_box, 
 from .battle import ENEMY, Action, Battle, Combatant
 
 
+# Notch words, 1-5: how hard a hit lands, and how hard it shakes the target.
+POWER_WORDS = ("None", "Light", "Moderate", "Heavy", "Severe", "Massive")
+STAGGER_WORDS = ("None", "Nudge", "Light", "Solid", "Heavy", "Crushing")
+
+
 def notches(n: int) -> str:
     return "●" * n + "○" * (5 - n)
+
+
+def notch_text(label: str, n: int, words: tuple[str, ...]) -> str:
+    return f"{label} {notches(n)} {words[max(0, min(5, n))]}"
 
 
 def band(fraction: float, words=("Low", "Mid", "High")) -> str:
@@ -29,7 +38,8 @@ def forecast_lines(b: Battle, actor: Combatant, action: Action) -> tuple[str, li
         stagger = f"+{round(p.stagger_amount)}" if exact and t.side == ENEMY else (
             "+?" if t.side == ENEMY else "—")
         lines.append(f"CRIT {format_percent(p.crit)}   STAGGER {stagger}")
-        lines.append(f"POWER {notches(p.power)} STAGGER {notches(p.stagger)}")
+        lines.append(notch_text("POWER", p.power, POWER_WORDS) + "   "
+                     + notch_text("STAGGER", p.stagger, STAGGER_WORDS))
         if exact and p.element_mult != 1.0:
             word = "WEAKNESS" if p.element_mult > 1 else "RESISTED" if p.element_mult else "IMMUNE"
             lines.append(f"{word} ×{p.element_mult:g} ({p.element})")
@@ -48,7 +58,9 @@ def forecast_lines(b: Battle, actor: Combatant, action: Action) -> tuple[str, li
         lines.append(f"HEAL {round(p.heal)}")
     elif p.kind == "revive":
         lines.append(f"REVIVE with {round(p.heal)} HP")
-    elif p.kind in ("libra", "check"):
+    elif p.kind == "scan":
+        lines.append("Always works")
+    elif p.kind == "check":
         lines.append(f"SUCCESS {format_percent(p.hit_chance)}")
         lines.append("ON FAIL turn spent")
     elif p.kind == "item":
@@ -61,6 +73,65 @@ def forecast_lines(b: Battle, actor: Combatant, action: Action) -> tuple[str, li
     if cost:
         lines.append("COST " + " ".join(cost))
     return title, lines
+
+
+def forecast_info(b: Battle, actor: Combatant, action: Action) -> dict:
+    """The forecast as data, for interfaces that draw it themselves."""
+    p = b.profile(actor, action)
+    t = action.target
+    exact = t is None or t.side != ENEMY or b.scanned(t)
+    u = 0.0 if exact else uncertainty(actor.level("analysis"))
+    off = (lambda stat: t.offsets.get(stat)) if (t and t.offsets) else (lambda stat: 0.5)
+    out: dict = {"name": p.name, "kind": p.kind, "actor": actor.name,
+                 "target": t.name if t else None, "exact": exact, "rows": []}
+    rows = out["rows"]
+    if p.kind in ("physical", "spell"):
+        rows.append(["Damage", format_value(p.damage, u, off("damage"))])
+        rows.append(["Hit", format_chance(p.hit_chance, u, offset=off("hit"))])
+        rows.append(["Crit", format_percent(p.crit)])
+        out["power"] = {"n": p.power, "word": POWER_WORDS[p.power]}
+        stg = {"n": p.stagger, "word": STAGGER_WORDS[p.stagger]}
+        if t is not None and t.side == ENEMY and t.stagger_max:
+            if exact:
+                stg["now"] = 100 * t.stagger / t.stagger_max
+                stg["adds"] = 100 * p.stagger_amount / t.stagger_max
+                stg["amount"] = round(p.stagger_amount)
+            stg["breaks"] = exact and t.stagger + p.stagger_amount >= t.stagger_max
+        out["stagger"] = stg
+        if exact and p.element_mult != 1.0:
+            word = "Weakness" if p.element_mult > 1 else "Resisted" if p.element_mult else "Immune"
+            rows.append([word, f"×{p.element_mult:g} {p.element or ''}".strip()])
+        if p.status:
+            rows.append(["Status", f"{p.status.title()} "
+                                   f"{format_chance(p.status_chance, u, offset=off('status'))}"])
+        if p.block_chance:
+            rows.append(["Block", f"{format_percent(p.block_chance)} (shield)"])
+        if p.follow is not None:
+            f = p.follow
+            rows.append(["Off-hand", f"{format_value(f.damage, u, off('damage'))} dmg · hit "
+                                     f"{format_chance(f.hit_chance, u, offset=off('hit'))}"])
+    elif p.kind == "cure":
+        rows.append(["Cures", ", ".join(s.title() for s in p.cures if s in t.statuses)])
+    elif p.kind == "heal":
+        rows.append(["Heals", f"{round(p.heal)} HP"])
+    elif p.kind == "revive":
+        rows.append(["Revives", f"with {round(p.heal)} HP"])
+    elif p.kind == "scan":
+        rows.append(["Success", "Always works"])
+        rows.append(["Reveals", "more the higher your Scan level"])
+    elif p.kind == "check":
+        rows.append(["Success", format_percent(p.hit_chance)])
+        rows.append(["On fail", "turn spent"])
+    elif p.kind == "item":
+        rows.append(["Success", "Always works"])
+    cost = []
+    if p.cost_stamina:
+        cost.append(f"{round(p.cost_stamina)} SP")
+    if p.cost_mana:
+        cost.append(f"{round(p.cost_mana)} MP")
+    if cost:
+        rows.append(["Cost", " ".join(cost)])
+    return out
 
 
 def render_forecast(b: Battle, actor: Combatant, action: Action) -> str:

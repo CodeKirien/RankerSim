@@ -118,13 +118,13 @@ def party_pools(ch: Character, party_size: int,
 
 @dataclass(frozen=True)
 class Action:
-    kind: str  # attack | move | item | throw | bash | libra | flee | taunt | intimidate
+    kind: str  # attack | move | item | throw | bash | scan | flee | taunt | intimidate
     target: Combatant | None = None
     move: str | None = None
     item: str | None = None
 
     def label(self) -> str:
-        what = {"attack": "Attack", "libra": "Libra", "flee": "Flee", "taunt": "Taunt",
+        what = {"attack": "Attack", "scan": "Scan", "flee": "Flee", "taunt": "Taunt",
                 "intimidate": "Intimidate", "bash": "Shield Bash"}.get(self.kind)
         if self.kind == "move":
             what = moves()[self.move].name
@@ -140,7 +140,7 @@ class Profile:
     """Everything an attack, heal, or utility action will do, before rolling."""
 
     name: str
-    kind: str  # physical | spell | heal | revive | cure | item | libra | check
+    kind: str  # physical | spell | heal | revive | cure | item | scan | check
     power: int = 3
     stagger: int = 3
     weight: float = 1.0
@@ -162,7 +162,7 @@ class Profile:
     skill: str | None = None  # skill trained / source of stagger and status
     tags: tuple[str, ...] = ()
     heal: float = 0.0
-    check: Check | None = None  # for libra / flee / taunt / intimidate
+    check: Check | None = None  # for scan / flee / taunt / intimidate
     block_chance: float = 0.0  # the target's shield
     cures: tuple[str, ...] = ()
     follow: "Profile | None" = None  # the off-hand attack that comes after
@@ -172,13 +172,16 @@ class Battle:
     def __init__(self, party: Sequence[Character], foes: Iterable[str | EnemyDef],
                  inventory: dict[str, int] | None = None, rng: random.Random | None = None,
                  bestiary: set | None = None, rules: CombatRules | None = None,
-                 ambush: str | None = None, config: dict | None = None):
+                 ambush: str | None = None, config: dict | None = None,
+                 scan_depth: dict | None = None):
         self.rng = rng or random.Random()
         self.rules = rules or CombatRules.from_config(config)
         self.resolver = Resolver.from_config(config)
         self.prog = Progression.from_config(config)
         self.inventory = inventory if inventory is not None else {}
         self.bestiary = bestiary if bestiary is not None else set()
+        # Scan level of the deepest scan of each type (older scans count as level 1).
+        self.scan_depth = scan_depth if scan_depth is not None else {}
         self.log: list[str] = []
         self.outcome: str | None = None
         self.current: Combatant | None = None
@@ -303,6 +306,16 @@ class Battle:
     def scanned(self, e: Combatant) -> bool:
         return self._scan_key(e) in self.bestiary
 
+    def scan_level(self, e: Combatant) -> int:
+        """How deep this enemy's type has been scanned (0 = not at all)."""
+        key = self._scan_key(e)
+        return self.scan_depth.get(key, 1) if key in self.bestiary else 0
+
+    def reveals(self, e: Combatant, layer: str) -> bool:
+        """Whether a scan has opened this layer (stats, affinities, moves, drops)."""
+        level = self.scan_level(e)
+        return level > 0 and level >= self.rules.cfg["scan_reveal"][layer]
+
     def _scan_key(self, e: Combatant) -> tuple[str, int]:
         return (e.enemy.id, e.phase if e.enemy.boss else 0)
 
@@ -379,8 +392,8 @@ class Battle:
         if c.shield is not None and "fear" not in c.statuses:
             out += [Action("bash", t) for t in foes]
         if c.side == PARTY:
-            if c.ch.has("libra") and c.mana >= self.rules.cfg["libra_mana"]:
-                out += [Action("libra", t) for t in foes]
+            if c.ch.has("scan") and c.mana >= self.rules.cfg["scan_mana"]:
+                out += [Action("scan", t) for t in foes]
             for item_id, n in self.inventory.items():
                 if n <= 0:
                     continue
@@ -437,10 +450,10 @@ class Battle:
             return self._thrown_profile(c, t, items()[action.item])
         if action.kind == "item":
             return Profile(items()[action.item].name, "item", weight=r.cfg["weights"]["item"])
-        if action.kind == "libra":
-            chk = c.ch.check("libra", t.enemy.concealment)
-            return Profile("Libra", "libra", cost_mana=r.cfg["libra_mana"], check=chk,
-                           hit_chance=self.resolver.assess(chk).true_chance)
+        if action.kind == "scan":
+            chk = c.ch.check("scan", t.enemy.concealment)
+            return Profile("Scan", "scan", cost_mana=r.cfg["scan_mana"], check=chk,
+                           hit_chance=100.0, skill="scan")
         if action.kind == "flee":
             best = max(self.speed(e) for e in self.foes_of(c))
             chk = c.ch.check("running", best)
@@ -705,8 +718,8 @@ class Battle:
             self._train_heal(c, p, 0.0)
         elif p.kind == "item":
             self._use_item(c, items()[action.item], t)
-        elif p.kind == "libra":
-            self._libra(c, t, p)
+        elif p.kind == "scan":
+            self._scan(c, t, p)
         else:
             self._skill_check(c, action, p)
         return p.weight
@@ -855,14 +868,16 @@ class Battle:
             t.statuses.pop(s, None)
         self.log.append(f"{c.name} uses {it.name} on {t.name}.")
 
-    def _libra(self, c: Combatant, t: Combatant, p: Profile) -> None:
-        out = self.resolver.resolve(p.check, self.rng)
-        c.ch.record(["libra"], t.enemy.concealment, out.assessment.raw_chance, out.success)
-        if out.success:
-            self.bestiary.add(self._scan_key(t))
-            self.log.append(f"Libra: {t.name} scanned.")
-        else:
-            self.log.append(f"Libra fails to read {t.name}.")
+    def _scan(self, c: Combatant, t: Combatant, p: Profile) -> None:
+        """Scan never fails. It trains like any check against the enemy's
+        concealment, and the scanner's level sets how much it reveals."""
+        level = max(1, c.level("scan"))  # the level it was cast at, before it trains
+        chance = self.resolver.assess(p.check).raw_chance
+        c.ch.record(["scan"], t.enemy.concealment, chance, True)
+        key = self._scan_key(t)
+        self.bestiary.add(key)
+        self.scan_depth[key] = max(self.scan_depth.get(key, 0), level)
+        self.log.append(f"Scan: {t.name} analysed.")
 
     def _skill_check(self, c: Combatant, action: Action, p: Profile) -> None:
         out = self.resolver.resolve(p.check, self.rng)
