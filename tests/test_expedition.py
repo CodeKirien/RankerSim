@@ -306,7 +306,7 @@ def run_script(saves, answers, seed=3):
 def test_new_game_save_and_load_from_the_title(saves):
     # New game -> gate -> save in slot 1 -> city -> title -> load slot 1 (at the gate)
     # -> city -> title -> quit
-    game, out = run_script(saves, ["1", "1", "4", "1", "5", "13", "2", "1", "5", "13", "3"])
+    game, out = run_script(saves, ["1", "1", "4", "1", "5", "14", "2", "1", "5", "14", "3"])
     assert any("A portal has opened" in line for line in out)
     assert "Loaded." in out
     assert dict(saves.list_slots())[1] is not None

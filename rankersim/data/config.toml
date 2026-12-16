@@ -404,3 +404,15 @@ rank_points = [0, 10, 25, 45, 70, 100, 135, 175, 220, 270]
 # after repair) by this many ranks unless the choice sets its own drop.
 offense_ceiling_drop = 1
 min_ceiling = 1
+
+# ---------------------------------------------------------------- Phase 8 ---
+[base]
+# Growth points needed for each biome level (level 1 when anchored).
+level_points = [0, 20, 50, 100, 170]
+# Growth from use: each won fight and each gathering attempt in the biome.
+growth_per_fight = 3
+growth_per_gather = 1
+# Each level above 1 raises every cap by this, and every regrowth rate by
+# this share of its base rate.
+cap_per_level = 1
+regrow_per_level = 0.25

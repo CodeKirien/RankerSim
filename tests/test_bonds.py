@@ -277,7 +277,7 @@ def test_companion_menus(tmp_path):
     from rankersim.game.cli import Game
     from rankersim.game.saves import SaveManager
     # New game -> Spend time -> Alpha -> Talk -> Companions -> Beta -> Join -> Back -> Quit
-    answers = iter(["1", "6", "1", "1", "7", "2", "1", "3", "13", "3"])
+    answers = iter(["1", "6", "1", "1", "7", "2", "1", "3", "14", "3"])
     out = []
     Game(SaveManager(tmp_path), auto=True, seed=1, read=lambda _: next(answers),
          write=out.append).run()

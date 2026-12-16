@@ -17,7 +17,7 @@ from datetime import date, timedelta
 from typing import Any, Mapping
 
 from ..config import default_config
-from .state import PORTAL, GameState
+from .state import BASE, PORTAL, GameState
 
 LATE = "Late"  # every slot used; only sleep is left
 
@@ -73,10 +73,10 @@ def authorize_portal(state: GameState, config: Mapping[str, Any] | None = None) 
 # --- sleeping and the next day -------------------------------------------------------------
 def sleep(state: GameState, config: Mapping[str, Any] | None = None) -> list[str]:
     """End the day: everyone is restored (HP, Mana, downed members revived,
-    conditions cured), then the calendar moves to the next Morning and rent
-    and rank notices come due. Sleeping early skips the day's other slots."""
-    if state.location["where"] == PORTAL:
-        raise ValueError("you can't sleep inside a portal")
+    conditions cured), base biomes regrow, then the calendar moves to the next
+    Morning and rent and rank notices come due. Sleeping early skips the day's other slots."""
+    if state.location["where"] in (PORTAL, BASE):
+        raise ValueError("you can't sleep inside a portal or the base")
     for ch in state.roster:
         ch.hp = ch.mana = None  # None = full
         ch.down = False
@@ -84,6 +84,9 @@ def sleep(state: GameState, config: Mapping[str, Any] | None = None) -> list[str
     state.date = (today(state) + timedelta(days=1)).isoformat()
     state.slot = 0
     state.portal_today = False
+    from . import base  # the base imports this module
+
+    base.regrow(state, config=config)  # biomes grow back overnight
     log = ["You sleep. HP and Mana restored. [placeholder]"]
     log += rent_events(state, config)
     log += rank_notice(state, config)

@@ -10,7 +10,7 @@ from ..character import Character, character_from_dict, character_to_dict
 from ..combat.data import build_companion, companion_defs, sample_party
 from ..config import default_config
 
-WORLD, GATE, PORTAL = "world", "gate", "portal"
+WORLD, GATE, PORTAL, BASE = "world", "gate", "portal", "base"
 
 
 @dataclass
@@ -45,6 +45,16 @@ class BondState:
 
 
 @dataclass
+class BiomeState:
+    """An anchored area in the base. Stocks are fractional so slow regrowth
+    still adds up; only whole units can be fought or gathered."""
+
+    growth: int = 0
+    encounters: float = 0.0
+    nodes: dict[str, float] = field(default_factory=dict)
+
+
+@dataclass
 class GameState:
     party: list[Character]  # who is in the party now, protagonist first
     inventory: Counter = field(default_factory=Counter)
@@ -65,6 +75,7 @@ class GameState:
     rent: RentState = field(default_factory=RentState)
     bench: list[Character] = field(default_factory=list)  # recruited, not in the party
     bonds: dict[str, BondState] = field(default_factory=dict)  # by companion id
+    base: dict[str, BiomeState] = field(default_factory=dict)  # anchored biomes by id
 
     @classmethod
     def new(cls) -> "GameState":
@@ -116,6 +127,7 @@ class GameState:
             "rent": asdict(self.rent),
             "bench": [character_to_dict(c) for c in self.bench],
             "bonds": {k: asdict(v) for k, v in self.bonds.items()},
+            "base": {k: asdict(v) for k, v in self.base.items()},
         }
 
     @classmethod
@@ -137,4 +149,5 @@ class GameState:
             rent=RentState(**d["rent"]),
             bench=[character_from_dict(c) for c in d["bench"]],
             bonds={k: BondState(**v) for k, v in d["bonds"].items()},
+            base={k: BiomeState(**v) for k, v in d["base"].items()},
         )

@@ -15,10 +15,10 @@ from typing import Callable
 from ..combat.battle import party_pools
 from ..combat.cli import run_battle
 from ..combat.data import items, resolve_item
-from . import bonds, clock, town
+from . import base, bonds, clock, town
 from .expedition import Expedition, open_portal, portals, use_item
 from .saves import SaveManager, can_save
-from .state import GATE, PORTAL, WORLD, GameState
+from .state import BASE, GATE, PORTAL, WORLD, GameState
 
 STARTING_PORTAL = "e_rank_portal"
 ROOM_NAMES = {"fight": "Fight", "treasure": "Treasure", "safe": "Safe room", "boss": "Boss"}
@@ -38,6 +38,7 @@ class Game:
         self.read, self.write = read, write
         self.state: GameState | None = None
         self.expedition: Expedition | None = None
+        self.base_ex: base.BaseExpedition | None = None
 
     # --- helpers --------------------------------------------------------------------
     def menu(self, title: str, options: list[str]) -> int:
@@ -122,6 +123,7 @@ class Game:
                       else self.saves.load_checkpoint(key))
         self.expedition = (Expedition(self.state, self.rng)
                            if self.state.location["where"] == PORTAL else None)
+        self.base_ex = None
         self.write("Loaded.")
         return True
 
@@ -131,6 +133,8 @@ class Game:
             return f"{portals()[loc['portal']].name}, floor {loc['floor'] + 1}"
         if loc["where"] == GATE:
             return f"Gate of {portals()[loc['portal']].name}"
+        if loc["where"] == BASE:
+            return f"Base: {base.biome_defs()[loc['biome']]['name']}"
         return "[Placeholder city]"
 
     def header(self) -> str:
@@ -182,6 +186,8 @@ class Game:
                     return
             elif where == GATE:
                 self.gate()
+            elif where == BASE:
+                self.in_base()
             else:
                 self.inside()
 
@@ -190,7 +196,8 @@ class Game:
         open_ones = [p for p in s.opened if not s.progress(p).completed]
         options = [f"Go to {portals()[p].name}" for p in open_ones]
         options += ["Association", "Shop", "Work a shift (1 slot)", "Craft: Alchemy (1 slot)",
-                    "Spend time with someone (1 slot)", "Companions", "Party", "Items"]
+                    "Spend time with someone (1 slot)", "Companions", "Party", "Items",
+                    "Pocket dimension"]
         if s.rent.owed:
             options.append(f"Pay rent ({s.rent.owed})")
         if not s.rent.housed:
@@ -215,6 +222,8 @@ class Game:
             self.time_together()
         elif action == "Companions":
             self.companions()
+        elif action == "Pocket dimension":
+            self.pocket_dimension()
         elif action == "Party":
             self.party_status()
         elif action == "Items":
@@ -235,6 +244,92 @@ class Game:
         else:
             return False
         return True
+
+    def pocket_dimension(self) -> None:
+        """Anchor areas, tend biomes (no time), or go in (the day's entry)."""
+        s = self.state
+        while True:
+            for bid in s.base:
+                self.write("  " + base.describe(s, bid))
+            if not s.base:
+                self.write("  The pocket dimension is empty. [placeholder]")
+            ready = base.anchorable(s)
+            ids = list(s.base)
+            options = ([f"Anchor {base.biome_defs()[b]['name']}" for b in ready]
+                       + [f"Enter {base.biome_defs()[b]['name']} (uses today's entry and a slot)"
+                          for b in ids]
+                       + [f"Offer materials to {base.biome_defs()[b]['name']}" for b in ids]
+                       + ["Back"])
+            pick = self.menu("[Placeholder] Pocket dimension", options)
+            if pick == len(options) - 1:
+                return
+            if pick < len(ready):
+                self.write(base.anchor(s, ready[pick]))
+                continue
+            pick -= len(ready)
+            if pick < len(ids):
+                ex = self.attempt(base.BaseExpedition.enter, s, ids[pick], self.rng)
+                if ex is not None:
+                    self.base_ex = ex
+                    self.write(base.biome_defs()[ids[pick]]["text"])
+                    return
+                continue
+            bid = ids[pick - len(ids)]
+            takes = [i for i in base.biome_defs()[bid]["offerings"] if s.inventory[i] > 0]
+            if not takes:
+                self.write("You have nothing this biome takes.")
+                continue
+            i = self.menu("Offer what?", [f"{items()[x].name} x{s.inventory[x]}" for x in takes]
+                          + ["Back"])
+            if i < len(takes):
+                n = (1, s.inventory[takes[i]])[self.menu("How many?", ["1", "All"])]
+                for line in self.attempt(base.offer, s, bid, takes[i], n) or ():
+                    self.write(line)
+
+    def in_base(self) -> None:
+        """The biome's hub: fight, gather, or leave. Under dungeon rules."""
+        ex = self.base_ex or base.BaseExpedition(self.state, self.rng)
+        self.base_ex = ex
+        s = self.state
+        nodes = ex.gatherable()
+        options = ["Fight" + ("" if ex.biome.encounters >= 1 else " (none left today)")]
+        options += [f"Gather: {n['name']} ({int(ex.biome.nodes[n['id']])} left)" for n in nodes]
+        options += ["Party", "Items", "Save", "Leave the base"]
+        pick = self.menu(f"{base.describe(s, ex.biome_id)}\n{clock.describe(s)}", options)
+        if pick == 0:
+            started = self.attempt(ex.fight)
+            if started is None:
+                return
+            battle, log = started
+            for line in log:
+                self.write(line)
+            run_battle(battle, self.auto, self.rng, self.read, self.write)
+            outcome, loot, log = ex.finish_fight()
+            if outcome == "victory":
+                self.write(f"Loot: {loot.describe()}.")
+            for line in log:
+                self.write(line)
+            if outcome == "defeat":
+                self.base_ex = None
+            return
+        pick -= 1
+        if pick < len(nodes):
+            who = self.menu("Who gathers?", [c.name for c in s.party])
+            result = self.attempt(ex.gather, nodes[pick]["id"], who)
+            for line in result.log if result else ():
+                self.write(line)
+            return
+        action = options[pick + 1]
+        if action == "Party":
+            self.party_status()
+        elif action == "Items":
+            self.item_menu()
+        elif action == "Save":
+            self.save_menu(safe_room=ex.at_hub)
+        else:
+            ex.leave()
+            self.base_ex = None
+            self.write("You leave the pocket dimension. [placeholder]")
 
     def companions(self) -> None:
         """Bonds, party changes, and tactics. None of this takes time."""

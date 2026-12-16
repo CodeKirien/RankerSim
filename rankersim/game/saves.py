@@ -13,9 +13,9 @@ from pathlib import Path
 from typing import Any, Callable
 
 from ..config import default_config
-from .state import GATE, PORTAL, WORLD, GameState
+from .state import BASE, GATE, PORTAL, WORLD, GameState
 
-SAVE_VERSION = 3
+SAVE_VERSION = 4
 
 
 def _v0_to_v1(state: dict[str, Any]) -> dict[str, Any]:
@@ -61,8 +61,15 @@ def _v2_to_v3(state: dict[str, Any]) -> dict[str, Any]:
     return state
 
 
+def _v3_to_v4(state: dict[str, Any]) -> dict[str, Any]:
+    """v3 (Phase 7) had no base."""
+    state = dict(state)
+    state.setdefault("base", {})
+    return state
+
+
 MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
-    0: _v0_to_v1, 1: _v1_to_v2, 2: _v2_to_v3}
+    0: _v0_to_v1, 1: _v1_to_v2, 2: _v2_to_v3, 3: _v3_to_v4}
 
 
 def migrate(version: int, state: dict[str, Any]) -> dict[str, Any]:
@@ -80,13 +87,14 @@ def default_save_dir() -> Path:
 
 def can_save(state: GameState, safe_room: bool = False) -> bool:
     """Anywhere in the world except story scenes; in portals only in safe rooms
-    or right before going in (at the gate)."""
+    or right before going in (at the gate); in the base only at a biome's hub
+    (between fights and gathering)."""
     where = state.location["where"]
     if state.in_cutscene:
         return False
     if where in (WORLD, GATE):
         return True
-    return where == PORTAL and safe_room
+    return where in (PORTAL, BASE) and safe_room
 
 
 class SaveManager:
