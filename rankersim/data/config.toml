@@ -1,0 +1,41 @@
+# RankerSim tuning config.
+# Every number the design doc marks as a "starting value" lives here so it can
+# be tuned without code changes. Sections are added as each build phase lands.
+
+[resolution]
+# Raw chance = base + (power - difficulty), clamped to [min, max]
+raw_base = 50.0
+raw_min = 0.0
+raw_max = 100.0
+# Attribute bonus b(X) = coefficient * sqrt(X)
+attribute_bonus_coefficient = 2.0
+# Sub-skill: effective difficulty = base * (1 - proficiency / divisor)
+subskill_proficiency_divisor = 200.0
+# A critical success may still happen on an automatic (100%) success
+auto_success_can_crit = true
+
+[resolution.quality]
+# Minimum margin (power - effective difficulty) for each band, on success.
+# Anything below "standard" is Crude.
+standard = 0.0
+fine = 15.0
+masterwork = 30.0
+
+[resolution.crit_success]
+# 5% + 1% per 20 levels of the parent skill, up to 10%
+base = 5.0
+per_levels = 20.0
+per_step = 1.0
+max = 10.0
+
+[resolution.crit_failure]
+# Checked only after a failure: 20% - 0.19% per sub-skill level, down to 1%
+base = 20.0
+per_level = 0.19
+min = 1.0
+
+[forecast]
+# Uncertainty U = max(0, base - Analysis / analysis_divisor)
+uncertainty_base = 25.0
+uncertainty_analysis_divisor = 4.0
+box_width = 42
