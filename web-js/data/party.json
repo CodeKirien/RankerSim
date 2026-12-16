@@ -1,0 +1,32 @@
+{
+ "members": [
+  {
+   "name": "[Protagonist]",
+   "weapon": "iron_sword",
+   "armor": "leather_vest",
+   "skills": {
+    "swords": 15,
+    "power_strike": 5,
+    "rending_cut": 3,
+    "one_handed": 15,
+    "evasion": 12,
+    "toughness": 10,
+    "light_armor": 8,
+    "running": 10,
+    "analysis": 10,
+    "scan": 3,
+    "insight": 6,
+    "intimidation": 6,
+    "perception": 8
+   }
+  }
+ ],
+ "inventory": {
+  "minor_potion": 3,
+  "ether": 2,
+  "revive_tonic": 1,
+  "antidote": 1,
+  "throwing_knife": 3,
+  "firebomb": 1
+ }
+}

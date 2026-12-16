@@ -1,0 +1,136 @@
+[
+ {
+  "id": "power_strike",
+  "name": "Power Strike",
+  "kind": "technique",
+  "subskill": "power_strike",
+  "skill": "swords",
+  "power": 4,
+  "stagger": 2
+ },
+ {
+  "id": "rending_cut",
+  "name": "Rending Cut",
+  "kind": "technique",
+  "subskill": "rending_cut",
+  "skill": "swords",
+  "power": 2,
+  "stagger": 2,
+  "status": "bleed"
+ },
+ {
+  "id": "heavy_swing",
+  "name": "Heavy Swing",
+  "kind": "technique",
+  "subskill": "heavy_swing",
+  "skill": "axes",
+  "power": 5,
+  "stagger": 3,
+  "weight": "big"
+ },
+ {
+  "id": "crushing_blow",
+  "name": "Crushing Blow",
+  "kind": "technique",
+  "subskill": "crushing_blow",
+  "skill": "hammers",
+  "power": 4,
+  "stagger": 5,
+  "weight": "big",
+  "finisher": {
+   "damage": 1.5
+  }
+ },
+ {
+  "id": "rampage",
+  "name": "Rampage",
+  "kind": "technique",
+  "skill": "hammers",
+  "power": 5,
+  "stagger": 5,
+  "weight": "big"
+ },
+ {
+  "id": "throw",
+  "name": "Throw",
+  "kind": "technique",
+  "subskill": "throw",
+  "skill": "grappling",
+  "power": 4,
+  "stagger": 1,
+  "finisher": {
+   "requires_staggered": true
+  },
+  "status": "stun"
+ },
+ {
+  "id": "fireball",
+  "name": "Fireball",
+  "kind": "spell",
+  "subskill": "fireball",
+  "school": "fire_magic",
+  "base": 8,
+  "accuracy": 70,
+  "power": 3,
+  "stagger": 3,
+  "element": "fire",
+  "status": "burn"
+ },
+ {
+  "id": "gust",
+  "name": "Gust",
+  "kind": "spell",
+  "subskill": "gust",
+  "school": "wind_magic",
+  "base": 6,
+  "accuracy": 75,
+  "power": 3,
+  "stagger": 3,
+  "element": "wind"
+ },
+ {
+  "id": "mend",
+  "name": "Mend",
+  "kind": "heal",
+  "subskill": "mend",
+  "school": "healing_magic",
+  "base": 10,
+  "power": 3,
+  "stagger": 3
+ },
+ {
+  "id": "raise",
+  "name": "Raise",
+  "kind": "revive",
+  "subskill": "raise",
+  "school": "healing_magic",
+  "revive": 0.25,
+  "power": 4,
+  "stagger": 3
+ },
+ {
+  "id": "aimed_shot",
+  "name": "Aimed Shot",
+  "kind": "technique",
+  "style": "marksmanship",
+  "power": 4,
+  "stagger": 2,
+  "weight": "heavy",
+  "hit_bonus": 15,
+  "crit_bonus": 10
+ },
+ {
+  "id": "purify",
+  "name": "Purify",
+  "kind": "cure",
+  "subskill": "purify",
+  "school": "healing_magic",
+  "power": 1,
+  "stagger": 1,
+  "cures": [
+   "poison",
+   "bleed",
+   "burn"
+  ]
+ }
+]

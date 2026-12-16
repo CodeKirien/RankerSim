@@ -1,0 +1,317 @@
+[
+ {
+  "id": "rusty_dagger",
+  "name": "Rusty Dagger",
+  "slot": "weapon",
+  "skill": "daggers",
+  "style": "one_handed",
+  "might": 2,
+  "accuracy": 72,
+  "weight": 1,
+  "crit": 8,
+  "class": "light",
+  "tier": "common",
+  "value": 20
+ },
+ {
+  "id": "iron_sword",
+  "name": "Iron Sword",
+  "slot": "weapon",
+  "skill": "swords",
+  "style": "one_handed",
+  "might": 3,
+  "accuracy": 70,
+  "weight": 4,
+  "crit": 5,
+  "class": "normal",
+  "tier": "common",
+  "value": 120
+ },
+ {
+  "id": "war_axe",
+  "name": "War Axe",
+  "slot": "weapon",
+  "skill": "axes",
+  "style": "two_handed",
+  "might": 5,
+  "accuracy": 64,
+  "weight": 9,
+  "crit": 5,
+  "class": "heavy",
+  "tier": "common",
+  "value": 180
+ },
+ {
+  "id": "maul",
+  "name": "Maul",
+  "slot": "weapon",
+  "skill": "hammers",
+  "style": "two_handed",
+  "might": 5,
+  "accuracy": 62,
+  "weight": 10,
+  "crit": 3,
+  "class": "heavy",
+  "tier": "common",
+  "value": 200
+ },
+ {
+  "id": "oak_wand",
+  "name": "Oak Wand",
+  "slot": "weapon",
+  "skill": null,
+  "style": "wands",
+  "implement": true,
+  "might": 0,
+  "accuracy": 0,
+  "weight": 1,
+  "crit": 3,
+  "class": "light",
+  "tier": "common",
+  "value": 100
+ },
+ {
+  "id": "gnarled_wand",
+  "name": "Gnarled Wand",
+  "slot": "weapon",
+  "skill": null,
+  "style": "wands",
+  "implement": true,
+  "might": 0,
+  "accuracy": 0,
+  "weight": 1,
+  "crit": 3,
+  "class": "light",
+  "tier": "common",
+  "value": 90
+ },
+ {
+  "id": "leather_vest",
+  "name": "Leather Vest",
+  "slot": "armor",
+  "skill": "light_armor",
+  "rating": 4,
+  "weight": 2,
+  "tier": "common",
+  "value": 80
+ },
+ {
+  "id": "chain_shirt",
+  "name": "Chain Shirt",
+  "slot": "armor",
+  "skill": "medium_armor",
+  "rating": 7,
+  "weight": 5,
+  "tier": "common",
+  "value": 200
+ },
+ {
+  "id": "iron_plate",
+  "name": "Iron Plate",
+  "slot": "armor",
+  "skill": "heavy_armor",
+  "rating": 11,
+  "weight": 10,
+  "tier": "common",
+  "value": 400
+ },
+ {
+  "id": "hide_plate",
+  "name": "Hide Plate",
+  "slot": "armor",
+  "skill": "heavy_armor",
+  "rating": 8,
+  "weight": 6,
+  "tier": "common",
+  "value": 250
+ },
+ {
+  "id": "minor_potion",
+  "name": "Minor Potion",
+  "slot": "consumable",
+  "heal": 300,
+  "tier": "common",
+  "value": 60
+ },
+ {
+  "id": "ether",
+  "name": "Ether",
+  "slot": "consumable",
+  "mana": 15,
+  "tier": "common",
+  "value": 80
+ },
+ {
+  "id": "revive_tonic",
+  "name": "Revive Tonic",
+  "slot": "consumable",
+  "revive": 0.25,
+  "tier": "rare",
+  "value": 250
+ },
+ {
+  "id": "antidote",
+  "name": "Antidote",
+  "slot": "consumable",
+  "cure": [
+   "poison"
+  ],
+  "tier": "common",
+  "value": 40
+ },
+ {
+  "id": "goblin_fang",
+  "name": "Goblin Fang",
+  "slot": "material",
+  "tier": "common",
+  "value": 15
+ },
+ {
+  "id": "hob_iron",
+  "name": "Hobgoblin Iron",
+  "slot": "material",
+  "tier": "common",
+  "value": 40
+ },
+ {
+  "id": "shaman_charm",
+  "name": "Shaman Charm",
+  "slot": "material",
+  "tier": "rare",
+  "value": 50
+ },
+ {
+  "id": "ogre_hide",
+  "name": "Ogre Hide",
+  "slot": "material",
+  "tier": "rare",
+  "value": 150
+ },
+ {
+  "id": "portal_core_e",
+  "name": "[Placeholder] E-Rank Portal Core",
+  "slot": "core",
+  "tier": "epic"
+ },
+ {
+  "id": "steel_dagger",
+  "name": "Steel Dagger",
+  "slot": "weapon",
+  "skill": "daggers",
+  "style": "one_handed",
+  "might": 3,
+  "accuracy": 74,
+  "weight": 1,
+  "crit": 8,
+  "class": "light",
+  "tier": "common",
+  "value": 90
+ },
+ {
+  "id": "short_bow",
+  "name": "Short Bow",
+  "slot": "weapon",
+  "skill": "bows",
+  "style": "marksmanship",
+  "might": 3,
+  "accuracy": 75,
+  "weight": 2,
+  "crit": 6,
+  "class": "normal",
+  "tier": "common",
+  "value": 150
+ },
+ {
+  "id": "light_crossbow",
+  "name": "Light Crossbow",
+  "slot": "weapon",
+  "skill": "crossbows",
+  "style": "marksmanship",
+  "might": 5,
+  "accuracy": 72,
+  "weight": 5,
+  "crit": 5,
+  "class": "heavy",
+  "tier": "common",
+  "value": 260
+ },
+ {
+  "id": "buckler",
+  "name": "Buckler",
+  "slot": "shield",
+  "skill": "shields",
+  "might": 1,
+  "accuracy": 70,
+  "weight": 2,
+  "block": 15,
+  "class": "light",
+  "tier": "common",
+  "value": 80
+ },
+ {
+  "id": "kite_shield",
+  "name": "Kite Shield",
+  "slot": "shield",
+  "skill": "shields",
+  "might": 2,
+  "accuracy": 65,
+  "weight": 5,
+  "block": 25,
+  "class": "normal",
+  "tier": "common",
+  "value": 160
+ },
+ {
+  "id": "throwing_knife",
+  "name": "Throwing Knife",
+  "slot": "thrown",
+  "skill": "daggers",
+  "might": 2,
+  "accuracy": 75,
+  "crit": 8,
+  "class": "light",
+  "recoverable": true,
+  "tier": "common",
+  "value": 30
+ },
+ {
+  "id": "throwing_axe",
+  "name": "Throwing Axe",
+  "slot": "thrown",
+  "skill": "axes",
+  "might": 4,
+  "accuracy": 65,
+  "crit": 5,
+  "class": "normal",
+  "recoverable": true,
+  "tier": "common",
+  "value": 45
+ },
+ {
+  "id": "firebomb",
+  "name": "Firebomb",
+  "slot": "thrown",
+  "skill": "explosives",
+  "might": 4,
+  "accuracy": 70,
+  "crit": 3,
+  "class": "normal",
+  "element": "fire",
+  "tier": "common",
+  "value": 50
+ },
+ {
+  "id": "herb",
+  "name": "Herb",
+  "slot": "material",
+  "value": 10,
+  "tier": "common"
+ },
+ {
+  "id": "alchemy_kit",
+  "name": "Alchemy Kit",
+  "slot": "tool",
+  "value": 200,
+  "tier": "common"
+ }
+]

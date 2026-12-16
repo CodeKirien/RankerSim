@@ -1,0 +1,94 @@
+[
+ {
+  "id": "e_rank_portal",
+  "name": "[Placeholder E-Rank Portal]",
+  "rank": "E",
+  "arc": "arc_1",
+  "core": "portal_core_e",
+  "description": "[placeholder portal description]",
+  "floors": [
+   {
+    "rooms": [
+     {
+      "type": "fight",
+      "enemies": [
+       "goblin",
+       "goblin"
+      ],
+      "text": "[placeholder room]"
+     },
+     {
+      "type": "treasure",
+      "loot": "chest_e",
+      "text": "[placeholder treasure room]"
+     },
+     {
+      "type": "fight",
+      "enemies": [
+       "goblin",
+       "goblin_shaman"
+      ],
+      "text": "[placeholder room]"
+     },
+     {
+      "type": "safe",
+      "text": "[placeholder safe room]"
+     }
+    ]
+   },
+   {
+    "rooms": [
+     {
+      "type": "fight",
+      "enemies": [
+       "hobgoblin",
+       "goblin"
+      ],
+      "text": "[placeholder room]"
+     },
+     {
+      "type": "fight",
+      "enemies": [
+       "goblin_shaman",
+       "goblin",
+       "goblin"
+      ],
+      "text": "[placeholder room]"
+     },
+     {
+      "type": "treasure",
+      "loot": "chest_e",
+      "text": "[placeholder treasure room]"
+     },
+     {
+      "type": "safe",
+      "text": "[placeholder safe room]"
+     }
+    ]
+   },
+   {
+    "rooms": [
+     {
+      "type": "fight",
+      "enemies": [
+       "hobgoblin",
+       "goblin_shaman"
+      ],
+      "text": "[placeholder room]"
+     },
+     {
+      "type": "safe",
+      "text": "[placeholder safe room]"
+     },
+     {
+      "type": "boss",
+      "enemies": [
+       "ogre"
+      ],
+      "text": "[placeholder boss room]"
+     }
+    ]
+   }
+  ]
+ }
+]

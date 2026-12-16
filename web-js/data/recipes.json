@@ -1,0 +1,47 @@
+[
+ {
+  "id": "healing_potion",
+  "name": "Minor Potion",
+  "skill": "healing_potion",
+  "tags": [
+   "alchemy",
+   "healing_potion",
+   "crafting"
+  ],
+  "inputs": {
+   "herb": 2
+  },
+  "output": "minor_potion",
+  "difficulty": 15
+ },
+ {
+  "id": "ether",
+  "name": "Ether",
+  "skill": "alchemy",
+  "tags": [
+   "alchemy",
+   "crafting"
+  ],
+  "inputs": {
+   "herb": 1,
+   "shaman_charm": 1
+  },
+  "output": "ether",
+  "difficulty": 30
+ },
+ {
+  "id": "antidote",
+  "name": "Antidote",
+  "skill": "alchemy",
+  "tags": [
+   "alchemy",
+   "crafting"
+  ],
+  "inputs": {
+   "herb": 1,
+   "goblin_fang": 1
+  },
+  "output": "antidote",
+  "difficulty": 20
+ }
+]
