@@ -41,6 +41,10 @@ class Game:
         self.base_ex: base.BaseExpedition | None = None
 
     # --- helpers --------------------------------------------------------------------
+    def fight(self, battle) -> str:
+        """Drive a battle to its end (the browser version also shows it)."""
+        return run_battle(battle, self.auto, self.rng, self.read, self.write)
+
     def menu(self, title: str, options: list[str]) -> int:
         """Numbered menu; returns the 0-based choice."""
         self.write(f"\n{title}")
@@ -303,7 +307,7 @@ class Game:
             battle, log = started
             for line in log:
                 self.write(line)
-            run_battle(battle, self.auto, self.rng, self.read, self.write)
+            self.fight(battle)
             outcome, loot, log = ex.finish_fight()
             if outcome == "victory":
                 self.write(f"Loot: {loot.describe()}.")
@@ -396,7 +400,7 @@ class Game:
         if b is None:
             return
         self.write(town.trials()[nxt]["text"])
-        run_battle(b, self.auto, self.rng, self.read, self.write)
+        self.fight(b)
         if town.finish_trial(s, b):
             self.write(f"You pass. You are now {s.rank}-rank. [placeholder]")
         else:
@@ -517,7 +521,7 @@ class Game:
             self.write(f"Found: {result.loot.describe()}.")
         if result.battle is None:
             return
-        run_battle(result.battle, self.auto, self.rng, self.read, self.write)
+        self.fight(result.battle)
         outcome, loot = ex.finish_battle(result.battle)
         if outcome in ("victory", "completed"):
             self.write(f"Loot: {loot.describe()}.")

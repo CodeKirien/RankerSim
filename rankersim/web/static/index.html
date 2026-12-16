@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RankerSim</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="side-empty">RankerSim</div>
+  </aside>
+  <main class="main">
+    <nav class="pager">
+      <button id="prev" class="pager-btn" title="Previous page ( [ )"><kbd>[</kbd> Previous</button>
+      <span id="page-label" class="page-label"></span>
+      <button id="next" class="pager-btn" title="Next page ( ] )">Next <kbd>]</kbd></button>
+    </nav>
+    <section class="text" id="text" aria-live="polite"></section>
+    <section class="choices">
+      <div class="prompt" id="prompt"></div>
+      <div class="grid" id="grid"></div>
+    </section>
+  </main>
+</div>
+<script src="/app.js"></script>
+</body>
+</html>

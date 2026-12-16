@@ -35,8 +35,13 @@ def auto_choice(b: Battle, opts: list[Action], rng: random.Random) -> Action:
 
 def run_battle(b: Battle, auto: bool = False, rng: random.Random | None = None,
                read: Callable[[str], str] = input,
-               write: Callable[[str], None] = print) -> str:
-    """Drive one battle with numbered menus (or the auto policy) to its end."""
+               write: Callable[[str], None] = print,
+               menu: Callable[[str, list[str]], int] | None = None) -> str:
+    """Drive one battle with numbered menus (or the auto policy) to its end.
+
+    With `menu` (title, options -> 0-based choice), choices go through it
+    instead of `read`, and the status lines are left to the interface (the
+    browser version draws them in its sidebar)."""
     rng = rng or random.Random()
     shown = 0
     while True:
@@ -46,10 +51,11 @@ def run_battle(b: Battle, auto: bool = False, rng: random.Random | None = None,
         shown = len(b.log)
         if actor is None:
             break
-        write("")
-        for c in b.party + b.enemies:
-            write("  " + status_line(b, c))
-        write(queue_line(b))
+        if menu is None:
+            write("")
+            for c in b.party + b.enemies:
+                write("  " + status_line(b, c))
+            write(queue_line(b))
         opts = b.options(actor)
         if auto:
             choice = auto_choice(b, opts, rng)
@@ -60,6 +66,26 @@ def run_battle(b: Battle, auto: bool = False, rng: random.Random | None = None,
             choice = tactics.choose(b, actor, actor.ch.tactic, rng)
             write(f"{actor.name} ({actor.ch.tactic.title()}): {choice.label()}")
             b.act(choice)
+            continue
+        if menu is not None:
+            # Two steps: the action, then (if there's a choice) its target.
+            groups: dict[str, list[Action]] = {}
+            for o in opts:
+                groups.setdefault(o.label().split(" → ")[0], []).append(o)
+            verbs = list(groups)
+            while True:
+                group = groups[verbs[menu(f"{actor.name}'s turn.", verbs)]]
+                o = group[0]
+                if len(group) > 1:
+                    t = menu("On whom?", [x.target.name for x in group] + ["Back"])
+                    if t == len(group):
+                        continue
+                    o = group[t]
+                write(render_forecast(b, actor, o))
+                if menu("Commit?", ["Commit", "Back"]) == 0:
+                    write(f"{actor.name}: {o.label()}")
+                    b.act(o)
+                    break
             continue
         write(f"\n{actor.name}'s turn.")
         for i, o in enumerate(opts, 1):
