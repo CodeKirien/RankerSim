@@ -28,4 +28,5 @@ Status (update after each step)
 - [x] Layer 1 done: data, resolution, skills, character, actions, forecast; tests/layer1.test.js passes (node --test tests/*.test.js)
 - [x] Layer 2 done: src/combat/{rules,data,battle,tactics,view,run}.js. tests/combat.diff.test.js runs 90 seeded battles in Python and JS (gear builds, all enemies, tactics, menus) and they match line for line.
 - [x] Layer 3 done: src/game/{state,clock,town,gear,bonds,expedition,base,saves,game,views}.js. tests/game.diff.test.js plays 16 whole seeded games (scripted player) in Python and JS: every line, menu, screen data and final save match. Extra checks cover rent/eviction, rank trials, bonds and statuses. Note: Python 3.12+ sum() is compensated; JS uses py.sum to match.
-- [ ] Layer 4: browser saves (SaveManager already has LocalStorage + exportSlot/importSlot; next: wire into UI, tests)
+- [x] Layer 4 done: src/game/saves.js (localStorage under "rankersim:", memory storage for tests, 10 slots, arc checkpoints, migrations v0-v5, exportSlot/importSlot). tests/saves.test.js, including a save file written by the Python version.
+- [ ] Layer 5: in-page runner (src/ui/runner.js) + copy app.js/screens.js/fx.js/style.css/index.html, save screen with export/import, landscape phone layout
