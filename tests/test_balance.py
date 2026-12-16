@@ -33,9 +33,12 @@ def wolf_battle(size, applies=None):
     return Battle(party, [mirror(cfg, "mid")], rng=random.Random(1), config=cfg)
 
 
+FULL = "{ damage = 1.0, hp = 1.0, mana = 1.0, turns = 1.0 }"
+
+
 def test_lone_wolf_scales_hp_mana_damage_and_turns_by_empty_slots():
     plain = Battle([fighter(CFG, "mid")], [mirror(CFG, "mid")], rng=random.Random(1))
-    solo, duo, full = wolf_battle(1), wolf_battle(2), wolf_battle(4)
+    solo, duo, full = wolf_battle(1, FULL), wolf_battle(2, FULL), wolf_battle(4, FULL)
     base, foe = plain.party[0], plain.enemies[0]
     assert solo.party[0].max_hp == pytest.approx(3 * base.max_hp)
     assert solo.party[0].max_mana == pytest.approx(3 * base.max_mana)
@@ -44,6 +47,24 @@ def test_lone_wolf_scales_hp_mana_damage_and_turns_by_empty_slots():
     dmg = lambda b: b.profile(b.party[0], Action("attack", b.enemies[0])).damage
     assert dmg(solo) == pytest.approx(3 * dmg(plain))
     assert solo._delay(solo.party[0], 1.0) == pytest.approx(plain._delay(base, 1.0) / 3)
+
+
+def test_default_share_is_045_for_damage_and_turns():
+    plain = Battle([fighter(CFG, "mid")], [mirror(CFG, "mid")], rng=random.Random(1))
+    solo = wolf_battle(1)
+    dmg = lambda x: x.profile(x.party[0], Action("attack", x.enemies[0])).damage
+    assert dmg(solo) == pytest.approx(1.9 * dmg(plain))
+    assert solo._delay(solo.party[0], 1.0) == pytest.approx(plain._delay(plain.party[0], 1.0) / 1.9)
+    assert solo.party[0].max_hp == pytest.approx(3 * plain.party[0].max_hp)
+
+
+def test_only_the_protagonist_gets_lone_wolf():
+    lead = fighter(CFG, "mid", "[Lead]", lone_wolf=100)
+    companion = fighter(CFG, "mid", "[Companion]", lone_wolf=100)
+    companion.protagonist = False  # has the skill, but is not the protagonist
+    b = Battle([lead, companion], [mirror(CFG, "mid")], rng=random.Random(1))
+    assert b.party[0].lone_wolf > 1.0
+    assert b.party[1].lone_wolf == 1.0
 
 
 def test_lone_wolf_share_is_configurable():

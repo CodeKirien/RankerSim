@@ -150,8 +150,12 @@ party_size = 4
 per_empty_slot = 0.6666667  # 2/3
 level_floor = 0.25          # Lone Wolf 1 gives a quarter of the bonus
 # Share of the bonus each stat gets: stat multiplier = 1 + share x (mult - 1).
-# 1 = the full bonus (the doc applies it to all four), 0 = none.
-share = { damage = 1.0, hp = 1.0, mana = 1.0, turns = 1.0 }
+# 1 = the full bonus, 0 = none. The doc applies the full bonus to all four,
+# but damage and turns stack (x3 each = 9x output): the simulator measured a
+# solo Lone Wolf at 5.8 people. At 0.45 for both (solo: x1.9 damage, x1.9
+# turns, x3 HP and Mana) it measures ~3.5 solo, ~3.5 duo, ~3.7 trio: a bit
+# above three people, short of a full party, smaller parties in order.
+share = { damage = 0.45, hp = 1.0, mana = 1.0, turns = 0.45 }
 
 [combat.caps]
 enabled = true
@@ -269,8 +273,9 @@ resisted_by = "resolve"
 [balance]
 target_hits_low = 4.0
 target_hits_high = 6.5
-lone_wolf_target_people = 3.0
-lone_wolf_tolerance = 0.5
+# Solo Lone Wolf 100 should be a bit stronger than three people, short of four.
+lone_wolf_target_people = 3.4
+lone_wolf_tolerance = 0.4
 # Lone Wolf worth is measured as the number of even enemies a party beats
 # half the time (a plain party of k should break even near k).
 lone_wolf_max_enemies = 9

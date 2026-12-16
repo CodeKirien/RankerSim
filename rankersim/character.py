@@ -56,6 +56,8 @@ class Character:
         self.down = False  # stays down until revived, even after a fight
         self.conditions: dict[str, int] = {}  # statuses that persist (poison)
         self.deaths = 0
+        # Only the protagonist can draw on Lone Wolf.
+        self.protagonist = False
         # Fixed attributes instead of ones computed from skills (balance builds).
         self.attribute_override: dict[str, float] | None = None
 

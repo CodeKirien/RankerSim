@@ -149,4 +149,5 @@ def sample_party() -> tuple[list[Character], dict[str, int]]:
     data = _load("party")
     party = [build_character(m["name"], m["skills"], m.get("weapon"), m.get("armor"))
              for m in data["members"]]
+    party[0].protagonist = True
     return party, dict(data["inventory"])

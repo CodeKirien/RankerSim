@@ -82,7 +82,9 @@ def fighter(cfg: Mapping[str, Any], stage: str, name: str = "[Fighter]", lone_wo
     if lone_wolf:
         skills["lone_wolf"] = lone_wolf
     weapon, armor = stage_gear(cfg, stage)
-    return build_character(name, skills, weapon, armor, attributes=stage_attributes(cfg, stage))
+    ch = build_character(name, skills, weapon, armor, attributes=stage_attributes(cfg, stage))
+    ch.protagonist = bool(lone_wolf)
+    return ch
 
 
 def mirror(cfg: Mapping[str, Any], stage: str, rank: str = "regular",
@@ -312,7 +314,7 @@ def verdicts(results: dict) -> dict[str, bool]:
             cfg["target_hits_low"] <= e["hits_to_down"].mean <= cfg["target_hits_high"])
     lw = results["lone_wolf"]
     solo = lw["people"][1]
-    out["Lone Wolf solo ~3 people"] = abs(solo - cfg["lone_wolf_target_people"]) <= \
+    out["Lone Wolf solo a bit above 3 people"] = abs(solo - cfg["lone_wolf_target_people"]) <= \
         cfg["lone_wolf_tolerance"]
     out["full party strongest"] = all(lw["plain"][4] >= v for v in lw["lone_wolf_100"].values())
     out["smaller parties stay viable"] = all(v >= 1.0 for v in lw["lone_wolf_100"].values())

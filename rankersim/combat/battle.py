@@ -162,7 +162,7 @@ class Battle:
         # Lone Wolf: scales with empty party slots and its own level; boosts
         # damage, max HP, max Mana, and turn frequency (not attributes).
         wolf = 1.0
-        if side == PARTY and ch.has("lone_wolf"):
+        if side == PARTY and ch.protagonist and ch.has("lone_wolf"):
             wolf = r.lone_wolf_multiplier(self.empty_slots, ch.level("lone_wolf"))
         max_hp = r.cap(r.max_hp(a["END"]) * r.lone_wolf_part(wolf, "hp"), "player_max_hp") \
             if side == PARTY else r.max_hp(a["END"], enemy=True)
