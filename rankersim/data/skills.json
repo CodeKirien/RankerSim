@@ -1,0 +1,931 @@
+[
+ {
+  "id": "brawling",
+  "name": "Brawling",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "STR": 1.0
+  },
+  "listens_for": [
+   "brawling",
+   "unarmed"
+  ],
+  "unlock": [
+   {
+    "tag": "brawling",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "hauling",
+  "name": "Hauling",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "STR": 1.0
+  },
+  "listens_for": [
+   "hauling"
+  ],
+  "unlock": [
+   {
+    "tag": "hauling",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "grappling",
+  "name": "Grappling",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "STR": 1.0
+  },
+  "listens_for": [
+   "grappling"
+  ],
+  "unlock": [
+   {
+    "flag": "event:grappling"
+   }
+  ]
+ },
+ {
+  "id": "mining",
+  "name": "Mining",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "moderate",
+  "attributes": {
+   "STR": 1.0
+  },
+  "listens_for": [
+   "mining"
+  ],
+  "unlock": [
+   {
+    "item": "pickaxe"
+   },
+   {
+    "tag": "mining",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "evasion",
+  "name": "Evasion",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "DEX": 1.0
+  },
+  "listens_for": [
+   "evasion"
+  ],
+  "unlock": [
+   {
+    "tag": "evasion",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "lockpicking",
+  "name": "Lockpicking",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "rare",
+  "attributes": {
+   "DEX": 1.0
+  },
+  "listens_for": [
+   "lockpicking"
+  ],
+  "unlock": [
+   {
+    "item": "lockpicks"
+   },
+   {
+    "tag": "lockpicking",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "stealth",
+  "name": "Stealth",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "DEX": 1.0
+  },
+  "listens_for": [
+   "stealth"
+  ],
+  "unlock": [
+   {
+    "tag": "stealth",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "climbing",
+  "name": "Climbing",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "DEX": 1.0
+  },
+  "listens_for": [
+   "climbing"
+  ],
+  "unlock": [
+   {
+    "tag": "climbing",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "skinning",
+  "name": "Skinning",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "moderate",
+  "attributes": {
+   "DEX": 1.0
+  },
+  "listens_for": [
+   "skinning"
+  ],
+  "unlock": [
+   {
+    "item": "knife"
+   },
+   {
+    "tag": "skinning",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "toughness",
+  "name": "Toughness",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "END": 1.0
+  },
+  "listens_for": [
+   "toughness"
+  ],
+  "unlock": [
+   {
+    "tag": "toughness",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "running",
+  "name": "Running",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "END": 1.0
+  },
+  "listens_for": [
+   "running"
+  ],
+  "unlock": [
+   {
+    "tag": "running",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "swimming",
+  "name": "Swimming",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "END": 1.0
+  },
+  "listens_for": [
+   "swimming"
+  ],
+  "unlock": [
+   {
+    "tag": "swimming",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "analysis",
+  "name": "Analysis",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "INT": 1.0
+  },
+  "listens_for": [
+   "analysis"
+  ],
+  "unlock": [
+   {
+    "tag": "analysis",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "alchemy",
+  "name": "Alchemy",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "moderate",
+  "attributes": {
+   "INT": 1.0
+  },
+  "listens_for": [
+   "alchemy"
+  ],
+  "unlock": [
+   {
+    "item": "alchemy_kit"
+   },
+   {
+    "tag": "alchemy",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "mapping",
+  "name": "Mapping",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "moderate",
+  "attributes": {
+   "INT": 1.0
+  },
+  "listens_for": [
+   "mapping"
+  ],
+  "unlock": [
+   {
+    "item": "paper_and_charcoal"
+   },
+   {
+    "tag": "mapping",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "fire_magic",
+  "name": "Fire Magic",
+  "kind": "core",
+  "tier": "honed",
+  "activity": "moderate",
+  "attributes": {
+   "INT": 1.0
+  },
+  "listens_for": [
+   "fire_magic"
+  ],
+  "unlock": [
+   {
+    "flag": "catalyst:fire"
+   }
+  ]
+ },
+ {
+  "id": "wind_magic",
+  "name": "Wind Magic",
+  "kind": "core",
+  "tier": "honed",
+  "activity": "moderate",
+  "attributes": {
+   "INT": 1.0
+  },
+  "listens_for": [
+   "wind_magic"
+  ],
+  "unlock": [
+   {
+    "flag": "catalyst:wind"
+   }
+  ]
+ },
+ {
+  "id": "perception",
+  "name": "Perception",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "WIS": 1.0
+  },
+  "listens_for": [
+   "perception"
+  ],
+  "unlock": [
+   {
+    "tag": "perception",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "insight",
+  "name": "Insight",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "WIS": 1.0
+  },
+  "listens_for": [
+   "insight"
+  ],
+  "unlock": [
+   {
+    "flag": "event:insight"
+   }
+  ]
+ },
+ {
+  "id": "foraging",
+  "name": "Foraging",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "moderate",
+  "attributes": {
+   "WIS": 1.0
+  },
+  "listens_for": [
+   "foraging"
+  ],
+  "unlock": [
+   {
+    "tag": "foraging",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "first_aid",
+  "name": "First Aid",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "moderate",
+  "attributes": {
+   "WIS": 1.0
+  },
+  "listens_for": [
+   "first_aid"
+  ],
+  "unlock": [
+   {
+    "item": "bandages"
+   },
+   {
+    "tag": "first_aid",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "persuasion",
+  "name": "Persuasion",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "rare",
+  "attributes": {
+   "CHA": 1.0
+  },
+  "listens_for": [
+   "persuasion"
+  ],
+  "unlock": [
+   {
+    "tag": "persuasion",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "bargaining",
+  "name": "Bargaining",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "rare",
+  "attributes": {
+   "CHA": 1.0
+  },
+  "listens_for": [
+   "bargaining"
+  ],
+  "unlock": [
+   {
+    "tag": "bargaining",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "etiquette",
+  "name": "Etiquette",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "rare",
+  "attributes": {
+   "CHA": 1.0
+  },
+  "listens_for": [
+   "etiquette"
+  ],
+  "unlock": [
+   {
+    "flag": "event:etiquette"
+   }
+  ]
+ },
+ {
+  "id": "taunt",
+  "name": "Taunt",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "CHA": 1.0
+  },
+  "listens_for": [
+   "taunt"
+  ],
+  "unlock": [
+   {
+    "tag": "taunt",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "daggers",
+  "name": "Daggers",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "DEX": 1.0
+  },
+  "listens_for": [
+   "daggers"
+  ],
+  "unlock": [
+   {
+    "item": "dagger"
+   },
+   {
+    "tag": "daggers",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "swords",
+  "name": "Swords",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "STR": 0.5,
+   "DEX": 0.5
+  },
+  "listens_for": [
+   "swords"
+  ],
+  "unlock": [
+   {
+    "item": "sword"
+   },
+   {
+    "tag": "swords",
+    "count": 1
+   }
+  ],
+  "evolves_at": [
+   10,
+   25,
+   50
+  ],
+  "evolutions": {
+   "10": [
+    "swordsmanship",
+    "brutal_edge"
+   ]
+  }
+ },
+ {
+  "id": "axes",
+  "name": "Axes",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "STR": 1.0
+  },
+  "listens_for": [
+   "axes"
+  ],
+  "unlock": [
+   {
+    "item": "axe"
+   },
+   {
+    "tag": "axes",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "bows",
+  "name": "Bows",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "DEX": 1.0
+  },
+  "listens_for": [
+   "bows"
+  ],
+  "unlock": [
+   {
+    "item": "bow"
+   },
+   {
+    "tag": "bows",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "light_armor",
+  "name": "Light Armor",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "DEX": 1.0
+  },
+  "listens_for": [
+   "light_armor"
+  ],
+  "unlock": [
+   {
+    "tag": "light_armor",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "heavy_armor",
+  "name": "Heavy Armor",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "END": 1.0
+  },
+  "listens_for": [
+   "heavy_armor"
+  ],
+  "unlock": [
+   {
+    "tag": "heavy_armor",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "herbalism",
+  "name": "Herbalism",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "moderate",
+  "attributes": {
+   "INT": 0.5,
+   "WIS": 0.5
+  },
+  "listens_for": [
+   "herbalism"
+  ],
+  "unlock": [
+   {
+    "tag": "herbalism",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "intimidation",
+  "name": "Intimidation",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "rare",
+  "attributes": {
+   "STR": 0.5,
+   "CHA": 0.5
+  },
+  "listens_for": [
+   "intimidation"
+  ],
+  "unlock": [
+   {
+    "tag": "intimidation",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "swordsmanship",
+  "name": "Swordsmanship",
+  "kind": "evolution",
+  "evolves_from": "swords",
+  "attributes": {
+   "DEX": 0.6,
+   "STR": 0.4
+  }
+ },
+ {
+  "id": "brutal_edge",
+  "name": "Brutal Edge",
+  "kind": "evolution",
+  "evolves_from": "swords",
+  "tier": "honed",
+  "attributes": {
+   "STR": 0.8,
+   "DEX": 0.2
+  }
+ },
+ {
+  "id": "flame_blade",
+  "name": "Flame Blade",
+  "kind": "child",
+  "tier": "gift",
+  "activity": "frequent",
+  "parents": {
+   "swords": 0.4,
+   "fire_magic": 0.4
+  },
+  "self_weight": 0.5,
+  "attributes": {
+   "STR": 0.5,
+   "INT": 0.5
+  },
+  "starts_at": "quarter_of_lowest_parent",
+  "parent_xp_share": 0.3,
+  "listens_for": [
+   "flame_blade"
+  ],
+  "unlock": [
+   {
+    "skill": "swords",
+    "level": 50
+   },
+   {
+    "skill": "fire_magic",
+    "level": 50
+   }
+  ]
+ },
+ {
+  "id": "lightning_magic",
+  "name": "Lightning Magic",
+  "kind": "child",
+  "tier": "gift",
+  "activity": "moderate",
+  "parents": {
+   "fire_magic": 0.4,
+   "wind_magic": 0.4
+  },
+  "self_weight": 0.5,
+  "attributes": {
+   "INT": 1.0
+  },
+  "starts_at": "quarter_of_lowest_parent",
+  "parent_xp_share": 0.3,
+  "listens_for": [
+   "lightning_magic"
+  ],
+  "unlock": [
+   {
+    "skill": "fire_magic",
+    "level": 50
+   },
+   {
+    "skill": "wind_magic",
+    "level": 50
+   }
+  ]
+ },
+ {
+  "id": "medicine",
+  "name": "Medicine",
+  "kind": "child",
+  "tier": "honed",
+  "activity": "moderate",
+  "parents": {
+   "first_aid": 0.4,
+   "herbalism": 0.4
+  },
+  "self_weight": 0.5,
+  "attributes": {
+   "INT": 0.5,
+   "WIS": 0.5
+  },
+  "starts_at": "quarter_of_lowest_parent",
+  "parent_xp_share": 0.3,
+  "listens_for": [
+   "medicine"
+  ],
+  "unlock": [
+   {
+    "skill": "first_aid",
+    "level": 40
+   },
+   {
+    "skill": "herbalism",
+    "level": 40
+   }
+  ]
+ },
+ {
+  "id": "healing_potion",
+  "name": "Healing Potion",
+  "kind": "subskill",
+  "parent": "alchemy",
+  "activity": "moderate",
+  "listens_for": [
+   "healing_potion"
+  ],
+  "unlock": [
+   {
+    "skill": "alchemy",
+    "level": 1
+   }
+  ]
+ },
+ {
+  "id": "fireball",
+  "name": "Fireball",
+  "kind": "subskill",
+  "parent": "fire_magic",
+  "activity": "moderate",
+  "listens_for": [
+   "fireball"
+  ],
+  "unlock": [
+   {
+    "skill": "fire_magic",
+    "level": 1
+   }
+  ]
+ },
+ {
+  "id": "libra",
+  "name": "Libra",
+  "kind": "subskill",
+  "parent": "analysis",
+  "activity": "rare",
+  "listens_for": [
+   "libra"
+  ],
+  "unlock": [
+   {
+    "skill": "analysis",
+    "level": 5
+   }
+  ]
+ },
+ {
+  "id": "one_handed",
+  "name": "One-Handed",
+  "kind": "style",
+  "activity": "frequent",
+  "listens_for": [
+   "one_handed"
+  ],
+  "unlock": [
+   {
+    "tag": "one_handed",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "two_handed",
+  "name": "Two-Handed",
+  "kind": "style",
+  "activity": "frequent",
+  "listens_for": [
+   "two_handed"
+  ],
+  "unlock": [
+   {
+    "tag": "two_handed",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "dual_wielding",
+  "name": "Dual Wielding",
+  "kind": "style",
+  "activity": "frequent",
+  "listens_for": [
+   "dual_wielding"
+  ],
+  "unlock": [
+   {
+    "tag": "dual_wielding",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "wands",
+  "name": "Wands",
+  "kind": "style",
+  "activity": "frequent",
+  "listens_for": [
+   "wands"
+  ],
+  "unlock": [
+   {
+    "tag": "wands",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "lone_wolf",
+  "name": "Lone Wolf",
+  "kind": "system",
+  "tier": "secret",
+  "activity": "frequent",
+  "listens_for": [
+   "solo_combat"
+  ],
+  "unlock": [
+   {
+    "tag": "solo_combat",
+    "count": 20
+   }
+  ]
+ },
+ {
+  "id": "desperate_evasion",
+  "name": "Desperate Evasion",
+  "kind": "core",
+  "tier": "secret",
+  "activity": "frequent",
+  "attributes": {
+   "DEX": 1.0
+  },
+  "listens_for": [
+   "evasion"
+  ],
+  "unlock": [
+   {
+    "tag": "evasion",
+    "count": 30,
+    "while": "hp_below_25"
+   }
+  ],
+  "evolves_at": [
+   10,
+   25,
+   50
+  ]
+ }
+]

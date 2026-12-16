@@ -39,3 +39,62 @@ min = 1.0
 uncertainty_base = 25.0
 uncertainty_analysis_divisor = 4.0
 box_width = 42
+
+# ---------------------------------------------------------------- Phase 2 ---
+[skills]
+max_level = 100
+# XP to next level = curve_coefficient * level^2 (x rarity, x subskill factor)
+curve_coefficient = 10.0
+# Sub-skills level on about one-tenth of the core curve
+subskill_curve_factor = 0.1
+# XP per use = xp_coefficient * task difficulty * challenge * activity
+xp_coefficient = 10.0
+failure_xp_factor = 0.5
+# Child skills: parents get this share of the XP; start at a fraction of the
+# lower parent's level; skill weights are capped at this total.
+parent_xp_share = 0.3
+child_start_fraction = 0.25
+child_weight_cap = 1.3
+
+[skills.challenge]
+# Multiplier from raw chance: linear from raw 0 -> 50 -> 100
+at_raw_0 = 3.0
+at_raw_50 = 1.0
+at_raw_100 = 0.1
+
+[skills.activity]
+frequent = 1.0
+moderate = 2.0
+rare = 5.0
+
+# Rarity tiers: XP-needed multiplier and effect multiplier
+[skills.rarity.mundane]
+xp = 1.0
+effect = 1.0
+color = "white"
+[skills.rarity.honed]
+xp = 1.1
+effect = 1.05
+color = "blue"
+[skills.rarity.gift]
+xp = 1.25
+effect = 1.1
+color = "purple"
+[skills.rarity.art]
+xp = 1.5
+effect = 1.2
+color = "gold"
+[skills.rarity.secret]
+xp = 2.0
+effect = 1.35
+color = "orange"
+[skills.rarity.divine]
+xp = 3.0
+effect = 1.5
+color = "red"
+
+[attributes]
+# Sorted skill contributions count for a declining share; every skill past
+# the list counts at `tail`.
+falloff = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]
+tail = 0.1
