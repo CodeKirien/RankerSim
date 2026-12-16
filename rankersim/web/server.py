@@ -25,9 +25,9 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from ..combat.battle import party_pools
+from ..combat.battle import ENEMY, Battle, Combatant, party_pools
 from ..combat.cli import run_battle
-from ..combat.view import status_line
+from ..combat.rules import CombatRules
 from ..game import clock
 from ..game.cli import Game, Quit
 from ..game.saves import SaveManager
@@ -35,6 +35,7 @@ from ..game.saves import SaveManager
 STATIC = Path(__file__).parent / "static"
 MAX_PAGES = 300
 WAIT_SECONDS = 30
+RECENT = 4  # earlier pages sent along with the current one
 
 
 class WebGame(Game):
@@ -51,6 +52,10 @@ class WebGame(Game):
 
     def menu(self, title: str, options: list[str]) -> int:
         return self.runner.ask(title, options)
+
+    def header(self) -> str:
+        # Where, when, money and rank are always on screen in the browser.
+        return "What will you do?"
 
     def fight(self, battle) -> str:
         self.battle = battle
@@ -135,6 +140,8 @@ class Runner:
             return {
                 "page": self._trimmed(self.pages[-1]),
                 "page_count": len(self.pages),
+                # The pages just before this one, so the log reads as one story.
+                "recent": [self._trimmed(p) for p in self.pages[-1 - RECENT:-1]],
                 "prompt": {"title": title, "options": options},
                 "finished": self.finished,
                 "error": self.error,
@@ -154,6 +161,33 @@ def _pool(cur: float | None, top: float) -> dict[str, int]:
     return {"cur": round(top if cur is None else cur), "max": round(top)}
 
 
+BANDS = (("Critical", "Wounded", "Healthy"), ("Low", "Mid", "High"))
+
+
+def _gauge(b: Battle, e: Combatant, cur: float, top: float, words: tuple[str, ...]) -> dict:
+    """An enemy's bar: exact once scanned, otherwise only a rough band (Low/Mid/High)."""
+    frac = max(0.0, min(1.0, cur / top)) if top else 0.0
+    if b.scanned(e):
+        return {"cur": round(cur), "max": round(top), "frac": frac, "exact": True}
+    band = 0 if frac < 1 / 3 else 1 if frac < 2 / 3 else 2
+    return {"band": words[band], "frac": (band + 1) / 3, "exact": False}
+
+
+def _member(c: Combatant, current: Combatant | None) -> dict[str, Any]:
+    return {"name": c.name, "hp": _pool(c.hp, c.max_hp), "mp": _pool(c.mana, c.max_mana),
+            "sp": _pool(c.stamina, c.max_stamina), "down": c.down,
+            "statuses": sorted(c.statuses), "acting": c is current}
+
+
+def _enemy(b: Battle, e: Combatant) -> dict[str, Any]:
+    state = "fled" if e.fled else "defeated" if e.down else "active"
+    return {"name": e.name, "state": state, "acting": e is b.current,
+            "hp": _gauge(b, e, e.hp, e.max_hp, BANDS[0]),
+            "stagger": _gauge(b, e, e.stagger, e.stagger_max, BANDS[1]),
+            "staggered": e.staggered, "pressured": e.pressured,
+            "statuses": sorted(e.statuses), "scanned": b.scanned(e)}
+
+
 def sidebar(game: WebGame) -> dict[str, Any] | None:
     s = game.state
     if s is None:
@@ -167,6 +201,7 @@ def sidebar(game: WebGame) -> dict[str, Any] | None:
         "when": clock.describe(s),
         "where": game.where(),
         "rent_owed": s.rent.owed,
+        "housed": s.rent.housed,
         "attributes": {k: round(v) for k, v in attrs.items()},
         "attribute_total": round(sum(attrs.values())),
         "party": [],
@@ -174,24 +209,21 @@ def sidebar(game: WebGame) -> dict[str, Any] | None:
     }
     b = game.battle
     if b is not None:
-        current = b.current
-        out["party"] = [{
-            "name": c.name, "hp": _pool(c.hp, c.max_hp), "mp": _pool(c.mana, c.max_mana),
-            "sp": _pool(c.stamina, c.max_stamina), "down": c.down,
-            "statuses": sorted(c.statuses), "acting": c is current,
-        } for c in b.party]
+        out["party"] = [_member(c, b.current) for c in b.party]
         out["battle"] = {
-            "enemies": [{"name": e.name, "line": status_line(b, e).split(": ", 1)[-1],
-                         "out": not e.active} for e in b.enemies],
-            "queue": [c.name for c in b.queue_preview(6)],
+            "enemies": [_enemy(b, e) for e in b.enemies],
+            "queue": [{"name": c.name, "enemy": c.side == ENEMY} for c in b.queue_preview(6)],
             "insight": b.insight,
         }
     else:
+        rules = CombatRules.from_config()
         for ch in s.party:
             max_hp, max_mana = party_pools(ch, len(s.party))
-            out["party"].append({
+            a = ch.attributes()
+            out["party"].append({  # Stamina refills at the start of every fight.
                 "name": ch.name, "hp": _pool(ch.hp, max_hp), "mp": _pool(ch.mana, max_mana),
-                "sp": None, "down": ch.down, "statuses": sorted(ch.conditions), "acting": False,
+                "sp": _pool(None, rules.max_stamina(a["END"], a["STR"])), "down": ch.down,
+                "statuses": sorted(ch.conditions), "acting": False,
             })
     return out
 
@@ -241,7 +273,8 @@ def make_handler(app: App):
             if STATIC.resolve() not in path.parents or not path.is_file():
                 return self._send(HTTPStatus.NOT_FOUND, b"not found", "text/plain")
             kinds = {".html": "text/html; charset=utf-8", ".js": "text/javascript",
-                     ".css": "text/css"}
+                     ".css": "text/css", ".png": "image/png", ".woff2": "font/woff2",
+                     ".txt": "text/plain; charset=utf-8"}
             self._send(200, path.read_bytes(), kinds.get(path.suffix, "application/octet-stream"))
 
         def do_POST(self) -> None:

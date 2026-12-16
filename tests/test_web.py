@@ -48,6 +48,13 @@ def test_a_battle_through_buttons(saves):
     assert battle and battle["enemies"] and battle["queue"]
     assert any(m["acting"] for m in s["sidebar"]["party"])
     assert "Attack" in s["prompt"]["options"]  # actions first, targets second
+    foe = battle["enemies"][0]
+    assert foe["state"] == "active" and not foe["scanned"]
+    # Not scanned yet: only rough bands, no exact numbers.
+    assert foe["hp"] == {"band": "Healthy", "frac": 1.0, "exact": False}
+    assert foe["stagger"]["exact"] is False and "cur" not in foe["stagger"]
+    me = s["sidebar"]["party"][0]
+    assert me["sp"]["cur"] == me["sp"]["max"] > 0
     s = pick(r, "Attack")
     if s["prompt"]["title"] == "On whom?":
         assert s["prompt"]["options"][-1] == "Back"
@@ -67,6 +74,21 @@ def test_back_from_the_target_menu(saves):
     if s["prompt"]["title"] == "On whom?":
         s = pick(r, "Back")
         assert s["prompt"]["title"].endswith("'s turn.")
+
+
+def test_town_shows_stamina_and_a_short_title(saves):
+    r = Runner(saves, seed=1)
+    s = pick(r, "New game")
+    assert s["prompt"]["title"] == "What will you do?"  # the rest is on screen already
+    assert all(m["sp"]["cur"] == m["sp"]["max"] > 0 for m in s["sidebar"]["party"])
+    assert s["sidebar"]["housed"] is True
+
+
+def test_recent_pages_come_along(saves):
+    r = Runner(saves, seed=1)
+    pick(r, "New game")
+    s = pick(r, "Association")
+    assert s["recent"] and any("portal has opened" in line for page in s["recent"] for line in page)
 
 
 def test_bad_choices_are_refused(saves):
@@ -116,7 +138,8 @@ def post(url, data):
 def test_serves_the_page_and_assets(server):
     status, body = get(server + "/")
     assert status == 200 and b"RankerSim" in body and b"/app.js" in body
-    for path in ("/app.js", "/style.css"):
+    for path in ("/app.js", "/style.css", "/ui/button-normal.png", "/ui/icons/heart.png",
+                 "/ui/fonts/rajdhani-600.woff2"):
         assert get(server + path)[0] == 200
 
 

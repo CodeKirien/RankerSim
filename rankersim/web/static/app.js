@@ -5,29 +5,53 @@ const $ = (id) => document.getElementById(id);
 let state = null;        // last state from the server
 let viewing = null;      // page index being viewed (null = the latest page)
 let busy = false;
+let view = null;         // what the choice area shows: {grid, system, back}
+const lastBars = new Map();  // bar key -> last width, so changes animate
+let storyStart = 0;          // first page of this play-through (older text belongs to the last one)
 
+// Menus that are always in the top bar instead of the button grid.
+const SYSTEM = [
+  { id: "party", label: "Party", icon: "shield", key: "P", match: (o) => o === "Party" },
+  { id: "items", label: "Items", icon: "bag", key: "I", match: (o) => o === "Items" },
+  { id: "bonds", label: "Companions", icon: "bonds", key: "C", match: (o) => o === "Companions" },
+  null,
+  { id: "save", label: "Save", icon: "save", key: "S", match: (o) => o.startsWith("Save") },
+  { id: "load", label: "Load", icon: "load", key: "L", match: (o) => o === "Load" },
+  { id: "quit", label: "Quit", icon: "exit", key: "Q", match: (o) => o === "Quit to title", confirm: true },
+  null,
+  { id: "help", label: "Help", icon: "help", key: "H", always: true },
+];
+const PRIMARY = /^(New game|Commit|Go on|Go to|Enter|Brew|Continue|Attack)\b/;
+
+// --- talking to the game -------------------------------------------------------------------
 async function api(path, body) {
   const opts = body === undefined ? {} : {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
   };
-  const res = await fetch(path, opts);
-  return res.json();
+  try {
+    const res = await fetch(path, opts);
+    return await res.json();
+  } catch (e) {
+    showModal(`<h2>Lost the game</h2><p>The browser can't reach the game.
+      Is the black game window still open? If you closed it, run <b>play.bat</b> again,
+      then refresh this page.</p>`);
+    throw e;
+  }
 }
 
 function esc(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
+const icon = (name, cls = "") => `<i class="icon i-${name} ${cls}"></i>`;
 
-// --- the text panel --------------------------------------------------------------------
+// --- the text log --------------------------------------------------------------------------
 const BOX = /^[┌│└]/;
 
 function lineClass(line) {
   if (/\[placeholder/i.test(line)) return "placeholder";
-  if (/CRITICAL!|STAGGERED|WEAK!|reached rank|New skill|learns|Victory!|You pass/.test(line)) return "hit-crit";
-  if (/falls!|GAME OVER|has fallen|Can't:|fails|EVICTION|late/.test(line)) return "hit-bad";
-  if (/is defeated|Loot:|Earned|Bought|Sold|Made |gathers|Rent paid/.test(line)) return "hit-good";
+  if (/CRITICAL!|STAGGERED|WEAK!|reached rank|New skill|learns|Victory!|You pass|INSIGHT/.test(line)) return "hit-crit";
+  if (/falls!|GAME OVER|has fallen|Can't:|fails|EVICTION|late|misses/.test(line)) return "hit-bad";
+  if (/is defeated|Loot:|Earned|Bought|Sold|Made |gathers|Rent paid|recovers|restored/.test(line)) return "hit-good";
   return "";
 }
 
@@ -43,89 +67,242 @@ function renderBox(lines) {
       ? `<div class="frow"><span class="fkey">${esc(m[1])}</span><span>${esc(m[2].replace(/\s{2,}/g, "   ·   "))}</span></div>`
       : `<div class="frow"><span>${esc(l)}</span></div>`;
   };
-  return `<div class="forecast"><div class="ftitle">${esc(title)}</div>${body.map(row).join("")}</div>`;
+  return `<div class="forecast"><div class="ftitle">${icon("target")}${esc(title)}</div>${body.map(row).join("")}</div>`;
 }
 
-function renderText(lines, note) {
+function renderLines(lines, cls) {
   const out = [];
-  if (note) out.push(`<div class="history-note">${esc(note)}</div>`);
   let box = [];
   const flush = () => {
     if (box.length) out.push(renderBox(box));
     box = [];
   };
+  let n = 0;
   for (const line of lines) {
     if (BOX.test(line)) { box.push(line); continue; }
     flush();
     if (!line.trim()) { out.push('<div class="gap"></div>'); continue; }
-    out.push(`<p class="${lineClass(line)}">${esc(line.trim())}</p>`);
+    const delay = cls === "fresh" ? Math.min(n++ * 25, 400) : 0;
+    out.push(`<p class="${lineClass(line)}" style="animation-delay:${delay}ms">${esc(line.trim())}</p>`);
   }
   flush();
-  $("text").innerHTML = out.join("");
-  $("text").scrollTop = $("text").scrollHeight;
+  return `<div class="page ${cls}">${out.join("")}</div>`;
 }
 
-// --- the sidebar -------------------------------------------------------------------------
-function bar(kind, pool, label) {
+// The current page, with the few pages before it faded above, reads as one running log.
+function renderText(lines, note, earlier = []) {
+  const parts = [];
+  if (note) parts.push(`<div class="history-note">${esc(note)}</div>`);
+  earlier.filter((p) => p.some((l) => l.trim())).forEach((p) => parts.push(renderLines(p, "old")));
+  parts.push(renderLines(lines, note ? "" : "fresh"));
+  $("text").innerHTML = parts.join("");
+  const fresh = $("text").querySelector(".page.fresh");
+  $("text").scrollTop = fresh && fresh.offsetTop > 0 && fresh.offsetHeight < $("text").clientHeight
+    ? $("text").scrollHeight : (fresh ? fresh.offsetTop - 8 : 0);
+  document.body.classList.toggle("has-text", lines.some((l) => l.trim()));
+}
+
+// --- bars ------------------------------------------------------------------------------------
+// Each bar starts at its last width and slides to the new one; a pale "ghost" shows damage taken.
+function bar(key, kind, iconName, pool, opts = {}) {
   if (!pool) return "";
-  const pct = pool.max ? Math.max(0, Math.min(100, (100 * pool.cur) / pool.max)) : 0;
-  return `<div class="bar ${kind}"><div class="fill" style="width:${pct}%"></div>
-    <div class="label"><span>${label}</span><span>${pool.cur} / ${pool.max}</span></div></div>`;
+  let pct, val, rough = false;
+  if (pool.exact === false) {           // an enemy not yet scanned: only a rough reading
+    pct = 100 * pool.frac; val = pool.band; rough = true;
+  } else {
+    pct = pool.max ? Math.max(0, Math.min(100, (100 * pool.cur) / pool.max)) : 0;
+    val = `${pool.cur}<span style="opacity:.55"> / ${pool.max}</span>`;
+  }
+  const from = lastBars.has(key) ? lastBars.get(key) : pct;
+  lastBars.set(key, pct);
+  const cls = [kind, rough ? "rough" : "", !rough && kind === "hp" && pct <= 25 && pct > 0 ? "low" : "",
+    opts.extra || ""].join(" ");
+  return `<div class="bar ${cls}" title="${esc(opts.title || "")}">${icon(iconName)}
+    <div class="track"><div class="ghost" style="--w:${Math.max(from, pct)}%" data-to="${pct}"></div>
+    <div class="fill" style="--w:${from}%" data-to="${pct}"></div></div>
+    <span class="val">${val}</span></div>`;
 }
 
-function member(m) {
-  const chips = m.statuses.map((s) => `<span class="chip">${esc(s.toUpperCase())}</span>`).join("");
-  return `<div class="member${m.acting ? " acting" : ""}${m.down ? " down" : ""}">
-    <div class="top"><span>${esc(m.name)}${chips}</span>${m.down ? '<span class="tag">DOWN</span>' : ""}</div>
-    ${bar("hp", m.hp, "HP")}${bar("mp", m.mp, "MP")}${bar("sp", m.sp, "SP")}</div>`;
+function animateBars(root) {
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    root.querySelectorAll(".fill, .ghost").forEach((el) => el.style.setProperty("--w", `${el.dataset.to}%`));
+  }));
 }
 
-function renderSidebar(sb) {
-  if (!sb) {
-    $("sidebar").innerHTML = '<div class="side-empty">RankerSim</div>';
+// --- top bar ---------------------------------------------------------------------------------
+function renderStatus(sb) {
+  if (!sb) { $("status").innerHTML = ""; return; }
+  const chips = [
+    `<span class="chip-stat">${icon("home")}${esc(sb.where)}</span>`,
+    `<span class="chip-stat">${icon("list")}${esc(sb.when)}</span>`,
+    `<span class="chip-stat money" title="Money">${icon("money")}${sb.money.toLocaleString()}</span>`,
+  ];
+  if (sb.rent_owed) chips.push(`<span class="chip-stat warn" title="Unpaid rent">${icon("info")}Rent owed ${sb.rent_owed.toLocaleString()}</span>`);
+  if (sb.housed === false) chips.push(`<span class="chip-stat warn">${icon("home")}No home</span>`);
+  $("status").innerHTML = chips.join("");
+}
+
+function renderSysbar() {
+  $("sysbar").innerHTML = SYSTEM.map((s) => {
+    if (!s) return '<span class="sep"></span>';
+    const slot = view.system[s.id];
+    const on = s.always || (slot && !slot.locked);
+    const tip = s.always ? `${s.label}` : slot && slot.locked ? `${s.label}: ${slot.note}` :
+      slot ? s.label : `${s.label}: not available right now`;
+    return `<button class="sys ${s.id === "quit" ? "danger" : ""}" data-sys="${s.id}" ${on && !busy ? "" : "disabled"}
+      title="${esc(tip)}   (${s.key})"><span class="ring">${icon(s.icon)}</span>
+      <span class="cap">${s.label}</span></button>`;
+  }).join("");
+  $("sysbar").querySelectorAll(".sys").forEach((b) => { b.onclick = () => system(b.dataset.sys); });
+}
+
+function system(id) {
+  const s = SYSTEM.find((x) => x && x.id === id);
+  if (!s || busy) return;
+  if (id === "help") { showHelp(); return; }
+  const slot = view && view.system[id];
+  if (!slot || slot.locked) return;
+  if (s.confirm) {
+    confirmBox("Quit to title?", "Anything you haven't saved will be lost.", "Quit", () => choose(slot.index));
     return;
   }
-  const parts = [];
-  parts.push(`<div class="who"><span class="name">${esc(sb.name)}</span>
-    <span class="rank" title="Hunter rank">${esc(sb.rank)}</span></div>`);
-  parts.push(`<dl class="facts">
-    <dt>Money</dt><dd>${sb.money.toLocaleString()}</dd>
-    <dt>When</dt><dd>${esc(sb.when)}</dd>
-    <dt>Where</dt><dd>${esc(sb.where)}</dd>
-    ${sb.rent_owed ? `<dt>Rent owed</dt><dd class="warn">${sb.rent_owed}</dd>` : ""}
-  </dl>`);
-  if (sb.battle) {
-    const b = sb.battle;
-    parts.push(`<div><div class="section-title">Enemies</div>${b.enemies.map((e) =>
-      `<div class="enemy${e.out ? " out" : ""}"><div class="ename">${esc(e.name)}</div>${esc(e.line)}</div>`).join("")}
-      <div class="queue">Next: ${b.queue.map(esc).join(" → ")}</div>
-      ${b.insight ? `<div class="insight">Insight: ${esc(b.insight)}</div>` : ""}</div>`);
-  }
-  parts.push(`<div><div class="section-title">Party</div>${sb.party.map(member).join("")}</div>`);
-  const a = sb.attributes;
-  parts.push(`<div><div class="section-title">Attributes</div><div class="attrs">
-    ${["STR", "DEX", "END", "INT", "WIS", "CHA"].map((k) => `<div class="attr"><span>${k}</span><b>${a[k]}</b></div>`).join("")}
-    </div><div class="attr-total">Total ${sb.attribute_total}</div></div>`);
-  $("sidebar").innerHTML = parts.join("");
+  choose(slot.index);
 }
 
-// --- choices -------------------------------------------------------------------------------
+// --- side panel ------------------------------------------------------------------------------
+function member(m, i) {
+  const chips = m.statuses.map((s) => `<span class="tag bad">${esc(s)}</span>`).join("");
+  const k = `p${i}:${m.name}`;
+  return `<div class="member${m.acting ? " acting" : ""}${m.down ? " down" : ""}">
+    <div class="mname">${esc(m.name)} ${chips}${m.down ? '<span class="tag bad">Down</span>' : ""}</div>
+    ${bar(k + ":hp", "hp", "heart", m.hp, { title: "Health" })}
+    ${bar(k + ":mp", "mp", "drop", m.mp, { title: "Mana" })}
+    ${bar(k + ":sp", "sp", "bolt", m.sp, { title: "Stamina" })}</div>`;
+}
+
+function renderSide(sb) {
+  if (!sb) { $("side").innerHTML = ""; return; }
+  const a = sb.attributes;
+  $("side").innerHTML = `
+    <div class="hunter"><div class="badge" title="Hunter rank">${esc(sb.rank)}</div>
+      <div><div class="name">${esc(sb.name)}</div><div class="sub">${esc(sb.rank)}-rank hunter</div></div></div>
+    <div><div class="section-title">Attributes</div><div class="attrs">
+      ${["STR", "DEX", "END", "INT", "WIS", "CHA"].map((k) => `<div class="attr"><span>${k}</span><b>${a[k]}</b></div>`).join("")}
+      </div><div class="attr-total">TOTAL ${sb.attribute_total}</div></div>
+    <div><div class="section-title">Party</div>${sb.party.map(member).join("")}</div>`;
+  animateBars($("side"));
+}
+
+// --- encounter -------------------------------------------------------------------------------
+function renderEncounter(sb) {
+  const enc = $("encounter");
+  const b = sb && sb.battle;
+  if (!b) { enc.hidden = true; enc.innerHTML = ""; return; }
+  enc.hidden = false;
+  const pick = view.targets;  // enemy name -> grid index, when choosing a target
+  const foes = b.enemies.map((e, i) => {
+    const k = `e${i}:${e.name}`;
+    const out = e.state !== "active";
+    const tags = [];
+    if (e.staggered) tags.push('<span class="tag stg">Staggered</span>');
+    if (e.pressured) tags.push('<span class="tag">Pressured</span>');
+    e.statuses.forEach((s) => tags.push(`<span class="tag bad">${esc(s)}</span>`));
+    if (out) tags.push(`<span class="tag bad">${esc(e.state)}</span>`);
+    if (!e.scanned && !out) tags.push('<span class="tag" title="Scan it to see exact numbers">Unscanned</span>');
+    const n = pick && e.name in pick ? keyFor(view.grid.findIndex((g) => g.index === pick[e.name])) : null;
+    return `<div class="foe${out ? " out" : ""}${e.acting ? " acting" : ""}${e.staggered ? " staggered" : ""}${n !== null ? " pickable" : ""}"
+      data-name="${esc(e.name)}" ${n !== null ? `data-key="${n}" role="button" tabindex="-1"` : ""}>
+      <div class="fname">${icon("reticle")}${esc(e.name)}</div>
+      ${bar(k + ":hp", "hp", "heart", e.hp, { title: "Health" })}
+      ${bar(k + ":stg", "stg", "target", e.stagger, { title: "Stagger: fill it to stagger the enemy",
+        extra: e.staggered ? "full-stagger" : "" })}
+      <div class="tags">${tags.join("")}</div></div>`;
+  }).join("");
+  const q = b.queue.map((c, i) => `<span class="qpill${c.enemy ? " enemy" : ""}${i === 0 ? " now" : ""}">${esc(c.name)}</span>`)
+    .join(icon("right", "qsep"));
+  enc.innerHTML = `<div class="foes">${foes}</div>
+    <div class="queue"><span class="label">TURN ORDER</span>${q}</div>
+    ${b.insight ? `<div class="insight">${icon("info")} Insight: ${esc(b.insight)}</div>` : ""}`;
+  enc.querySelectorAll(".foe.pickable").forEach((el) => {
+    el.onclick = () => choose(pick[el.dataset.name]);
+    el.onmouseenter = () => light(el.dataset.name, true);
+    el.onmouseleave = () => light(el.dataset.name, false);
+  });
+  animateBars(enc);
+}
+
+function light(name, on) {
+  document.querySelectorAll(`[data-name="${CSS.escape(name)}"]`).forEach((el) => el.classList.toggle("lit", on));
+}
+
+// --- choices ---------------------------------------------------------------------------------
+const keyFor = (i) => (i >= 0 && i < 9 ? String(i + 1) : i === 9 ? "0" : null);
+
+// Split the game's options into: top-bar menus, a Back button, and the button grid.
+function buildView() {
+  const opts = state.finished ? [] : state.prompt.options;
+  const v = { grid: [], system: {}, back: null, targets: null };
+  const inGame = !!state.sidebar;
+  opts.forEach((label, index) => {
+    if (label === "Back") { v.back = index; return; }
+    const sys = inGame && SYSTEM.find((s) => s && !s.always && s.match(label));
+    if (sys) {
+      const m = label.match(/\((.*)\)$/);
+      v.system[sys.id] = { index, locked: !!m, note: m ? m[1] : "" };
+      return;
+    }
+    v.grid.push({ index, label });
+  });
+  if (!v.grid.length && Object.keys(v.system).length) {  // never leave the grid empty
+    v.grid = opts.map((label, index) => ({ index, label })).filter((g) => g.index !== v.back);
+    v.system = {};
+  }
+  const b = state.sidebar && state.sidebar.battle;
+  if (b) {
+    const names = new Set(b.enemies.map((e) => e.name));
+    const t = {};
+    v.grid.forEach((g) => { if (names.has(g.label)) t[g.label] = g.index; });
+    if (Object.keys(t).length) v.targets = t;
+  }
+  return v;
+}
+
 function renderChoices() {
   const grid = $("grid");
+  $("busy").hidden = !busy;
   if (state.finished) {
     $("prompt").textContent = state.error ? "Something went wrong." : "The game has ended.";
-    grid.innerHTML = '<button class="choice" id="restart"><kbd>1</kbd>Start again</button>';
+    grid.innerHTML = `<button class="choice primary" id="restart"><kbd>1</kbd><span>Start again</span></button>`;
     $("restart").onclick = restart;
+    $("back").hidden = true;
     return;
   }
   $("prompt").textContent = state.prompt.title;
-  grid.innerHTML = state.prompt.options.map((o, i) => {
-    const key = i < 9 ? i + 1 : i === 9 ? 0 : null;
-    return `<button class="choice" data-i="${i}" ${busy ? "disabled" : ""}>${key !== null ? `<kbd>${key}</kbd>` : ""}${esc(o)}</button>`;
+  const enemies = view.targets || {};
+  grid.innerHTML = view.grid.map((g, i) => {
+    const key = keyFor(i);
+    const m = g.label.match(/^(.*?)\s+\((.+)\)$/);
+    const main = m ? m[1] : g.label;
+    const locked = m && /only\)?$/.test(m[2]);
+    const isFoe = g.label in enemies;
+    const cls = ["choice", PRIMARY.test(g.label) ? "primary" : "", isFoe ? "target" : "",
+      /^(Flee|Quit)/.test(g.label) ? "danger" : ""].join(" ");
+    return `<button class="${cls}" data-i="${g.index}" ${isFoe ? `data-name="${esc(g.label)}"` : ""}
+      ${busy || locked ? "disabled" : ""} title="${locked ? esc(m[2]) : ""}">
+      ${key !== null ? `<kbd>${key}</kbd>` : '<kbd style="visibility:hidden">0</kbd>'}
+      ${isFoe ? icon("reticle") : ""}<span>${esc(main)}${m ? `<span class="note">${esc(m[2])}</span>` : ""}</span></button>`;
   }).join("");
   grid.querySelectorAll(".choice").forEach((btn) => {
     btn.onclick = () => choose(Number(btn.dataset.i));
+    if (btn.dataset.name) {
+      btn.onmouseenter = () => light(btn.dataset.name, true);
+      btn.onmouseleave = () => light(btn.dataset.name, false);
+      btn.onfocus = () => light(btn.dataset.name, true);
+      btn.onblur = () => light(btn.dataset.name, false);
+    }
   });
+  $("back").hidden = view.back === null;
+  $("back").disabled = busy;
 }
 
 function renderPager() {
@@ -133,21 +310,32 @@ function renderPager() {
   const at = viewing === null ? last : viewing;
   $("prev").disabled = at <= 0;
   $("next").disabled = viewing === null;
-  $("page-label").textContent = viewing === null ? "" : `Earlier text: page ${at + 1} of ${last + 1}`;
+  $("page-label").textContent = viewing === null ? "" : `PAGE ${at + 1} / ${last + 1}`;
 }
 
 function render() {
   viewing = null;
-  renderText(state.page);
-  renderSidebar(state.sidebar);
+  view = buildView();
+  document.body.classList.toggle("title-screen", !state.sidebar);
+  if (!state.sidebar) storyStart = state.page_count;  // the title screen starts a new story
+  const recent = state.recent || [];
+  const first = state.page_count - 1 - recent.length;  // page number of recent[0]
+  renderText(state.page, null, recent.filter((_, i) => first + i >= storyStart));
+  renderStatus(state.sidebar);
+  renderSide(state.sidebar);
+  renderEncounter(state.sidebar);
+  renderSysbar();
   renderChoices();
   renderPager();
+  const btn = $("grid").querySelector(".choice:not(:disabled)");
+  if (btn && $("modal").hidden) btn.focus({ preventScroll: true });
 }
 
 async function choose(i) {
-  if (busy || !state || state.finished || i >= state.prompt.options.length) return;
+  if (busy || !state || state.finished || i === null || i === undefined || i >= state.prompt.options.length) return;
   busy = true;
   renderChoices();
+  renderSysbar();
   try {
     const next = await api("/api/choose", { index: i });
     if (!next.error || next.prompt) state = next;
@@ -159,6 +347,7 @@ async function choose(i) {
 
 async function restart() {
   state = await api("/api/restart", {});
+  lastBars.clear();
   render();
 }
 
@@ -168,23 +357,110 @@ async function showPage(i) {
   if (i < 0) return;
   const data = await api(`/api/page?i=${i}`);
   viewing = i;
-  renderText(data.page, "Earlier text. Choosing an option returns to the present.");
+  renderText(data.page, "Earlier text. Press ] or choose an option to come back.");
   renderPager();
 }
 
 $("prev").onclick = () => showPage((viewing === null ? state.page_count - 1 : viewing) - 1);
 $("next").onclick = () => showPage(viewing + 1);
+$("back").onclick = () => choose(view.back);
+
+// --- modal -----------------------------------------------------------------------------------
+let onModalClose = null;
+function showModal(html, onClose = null) {
+  $("modal-body").innerHTML = html;
+  $("modal").hidden = false;
+  onModalClose = onClose;
+  const b = $("modal-body").querySelector("button");
+  (b || $("modal-close")).focus();
+}
+function closeModal() {
+  $("modal").hidden = true;
+  const f = onModalClose;
+  onModalClose = null;
+  if (f) f();
+  const first = $("grid").querySelector(".choice:not(:disabled)");
+  if (first) first.focus({ preventScroll: true });
+}
+$("modal-close").onclick = closeModal;
+$("modal").onclick = (e) => { if (e.target === $("modal")) closeModal(); };
+
+function confirmBox(title, text, yes, action) {
+  showModal(`<h2>${esc(title)}</h2><p>${esc(text)}</p>
+    <div class="row"><button class="choice" id="m-no"><span>Cancel</span><kbd>Esc</kbd></button>
+    <button class="choice danger" id="m-yes"><span>${esc(yes)}</span><kbd>Enter</kbd></button></div>`);
+  $("m-no").onclick = closeModal;
+  $("m-yes").onclick = () => { closeModal(); action(); };
+  $("m-yes").focus();
+}
+
+function showHelp() {
+  const k = (keys, what) => `<span>${keys.map((x) => `<kbd>${x}</kbd>`).join(" ")}</span><span>${what}</span>`;
+  showModal(`<h2>CONTROLS</h2><div class="keys">
+    ${k(["1", "…", "9", "0"], "Pick a numbered option")}
+    ${k(["←", "↑", "→", "↓"], "Move between options, then Enter")}
+    ${k(["Esc"], "Back (when a Back button is showing)")}
+    ${k(["P", "I", "C"], "Party, Items, Companions")}
+    ${k(["S", "L", "Q"], "Save, Load, Quit to title")}
+    ${k(["[", "]"], "Read earlier / later text")}
+    ${k(["H"], "This help")}
+    </div><p style="margin-top:14px;color:var(--dim)">In battle, pick an action, then click an enemy
+    (or its button) to target it. Grey round buttons aren't available right now: hover them to see why.</p>`);
+}
+
+// --- keyboard --------------------------------------------------------------------------------
+function moveFocus(dx, dy) {
+  const btns = [...$("grid").querySelectorAll(".choice:not(:disabled)")];
+  if (!btns.length) return;
+  const cur = btns.indexOf(document.activeElement);
+  if (cur < 0) { btns[0].focus(); return; }
+  const r = btns[cur].getBoundingClientRect();
+  const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let best = null, bestD = Infinity;
+  btns.forEach((b, i) => {
+    if (i === cur) return;
+    const q = b.getBoundingClientRect();
+    const x = q.left + q.width / 2 - cx, y = q.top + q.height / 2 - cy;
+    if (dx && Math.sign(x) !== dx) return;
+    if (dy && Math.sign(y) !== dy) return;
+    if (dx && Math.abs(y) > r.height / 2) return;          // left/right stay on the row
+    const d = dx ? Math.abs(x) : Math.abs(y) * 4 + Math.abs(x);
+    if (d < bestD) { best = b; bestD = d; }
+  });
+  if (!best && dx) best = btns[(cur + dx + btns.length) % btns.length];  // wrap along the row
+  if (best) best.focus();
+}
 
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (/^[0-9]$/.test(e.key)) {
-    const i = e.key === "0" ? 9 : Number(e.key) - 1;
-    if (state && state.finished) { if (i === 0) restart(); return; }
-    choose(i);
-  } else if (e.key === "[" && !$("prev").disabled) {
+  if (!$("modal").hidden) {
+    if (e.key === "Escape") { e.preventDefault(); closeModal(); }
+    return;
+  }
+  if (!state) return;
+  const k = e.key;
+  if (/^[0-9]$/.test(k)) {
+    const i = k === "0" ? 9 : Number(k) - 1;
+    if (state.finished) { if (i === 0) restart(); return; }
+    const g = view.grid[i];
+    if (g) {
+      const btn = $("grid").querySelector(`[data-i="${g.index}"]`);
+      if (btn && !btn.disabled) choose(g.index);
+    }
+  } else if (k === "Escape" || k === "Backspace") {
+    if (view.back !== null) { e.preventDefault(); choose(view.back); }
+  } else if (k === "[" && !$("prev").disabled) {
     $("prev").click();
-  } else if (e.key === "]" && !$("next").disabled) {
+  } else if (k === "]" && !$("next").disabled) {
     $("next").click();
+  } else if (k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp" || k === "ArrowDown") {
+    e.preventDefault();
+    moveFocus(k === "ArrowLeft" ? -1 : k === "ArrowRight" ? 1 : 0, k === "ArrowUp" ? -1 : k === "ArrowDown" ? 1 : 0);
+  } else if (k === "?" || k.toUpperCase() === "H") {
+    showHelp();
+  } else {
+    const s = SYSTEM.find((x) => x && x.key === k.toUpperCase());
+    if (s) system(s.id);
   }
 });
 
