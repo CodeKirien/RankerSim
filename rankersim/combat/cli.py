@@ -11,6 +11,7 @@ import argparse
 import random
 from typing import Callable
 
+from . import tactics
 from .battle import Action, Battle
 from .data import sample_party
 from .view import queue_line, render_forecast, status_line
@@ -53,6 +54,11 @@ def run_battle(b: Battle, auto: bool = False, rng: random.Random | None = None,
         if auto:
             choice = auto_choice(b, opts, rng)
             write(f"{actor.name}: {choice.label()}")
+            b.act(choice)
+            continue
+        if actor.ch.tactic != "manual":  # the companion acts on its own
+            choice = tactics.choose(b, actor, actor.ch.tactic, rng)
+            write(f"{actor.name} ({actor.ch.tactic.title()}): {choice.label()}")
             b.act(choice)
             continue
         write(f"\n{actor.name}'s turn.")

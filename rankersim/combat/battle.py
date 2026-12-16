@@ -735,7 +735,8 @@ class Battle:
         hit = self._roll(p.hit_raw)
         if c.side == PARTY:
             diff = p.avoid if p.kind == "physical" else self.resistance(t, p.element) + p.avoid / 2
-            c.ch.record(p.tags, diff, p.hit_raw, hit, states=self._states(c))
+            tags = p.tags + (("solo_combat",) if self._solo(c) else ())
+            c.ch.record(tags, diff, p.hit_raw, hit, states=self._states(c))
         if not hit:
             self.log.append(f"{c.name}'s {p.name} misses {t.name}.")
             if t.side == PARTY:
@@ -773,6 +774,11 @@ class Battle:
         self._damage(t, dmg)
         if p.status and t.active:
             self._apply_status(c, t, p)
+
+    def _solo(self, c: Combatant) -> bool:
+        """The protagonist fighting alone: this is what unlocks and trains
+        Lone Wolf (it levels only by fighting alone)."""
+        return c.ch.protagonist and len(self.party) == 1
 
     def _parry(self, t: Combatant) -> bool:
         w = t.weapon

@@ -58,6 +58,10 @@ class Character:
         self.deaths = 0
         # Only the protagonist can draw on Lone Wolf.
         self.protagonist = False
+        # Companions: their id in companions.json, and how they act in battle
+        # (manual | assault | support | conserve; see combat/tactics.py).
+        self.companion_id: str | None = None
+        self.tactic = "manual"
         # Fixed attributes instead of ones computed from skills (balance builds).
         self.attribute_override: dict[str, float] | None = None
 
@@ -265,6 +269,8 @@ def character_to_dict(ch: Character) -> dict[str, Any]:
     return {
         "name": ch.name,
         "protagonist": ch.protagonist,
+        "companion_id": ch.companion_id,
+        "tactic": ch.tactic,
         "skills": {s.id: {"level": s.level, "xp": s.xp, "form": s.form,
                           "milestones_done": sorted(s.milestones_done)}
                    for s in ch.skills.values()},
@@ -280,6 +286,8 @@ def character_to_dict(ch: Character) -> dict[str, Any]:
 def character_from_dict(d: Mapping[str, Any], book: SkillBook | None = None) -> Character:
     ch = Character(d["name"], book=book)
     ch.protagonist = d.get("protagonist", False)
+    ch.companion_id = d.get("companion_id")
+    ch.tactic = d.get("tactic", "manual")
     for skill_id, s in d["skills"].items():
         ch.skills[skill_id] = SkillState(skill_id, level=s["level"], xp=s["xp"], form=s["form"],
                                          milestones_done=set(s["milestones_done"]))

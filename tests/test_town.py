@@ -298,7 +298,7 @@ def test_version_1_saves_gain_a_calendar(state):
     d = state.to_dict()
     for k in ("date", "slot", "portal_today", "rank", "rent"):
         del d[k]
-    assert SAVE_VERSION == 2
+    assert SAVE_VERSION >= 2
     back = GameState.from_dict(migrate(1, d))
     assert back.date == CFG["calendar"]["start_date"] and back.rank == "E"
     assert back.rent.housed and back.rent.owed == 0
@@ -308,7 +308,7 @@ def test_version_1_saves_gain_a_calendar(state):
 def test_town_menus(saves):
     from rankersim.game.cli import Game
     # New game -> Shop -> Buy -> Herb -> x5 -> Back -> Work a shift -> Sleep -> Quit
-    answers = iter(["1", "3", "1", "5", "2", "3", "4", "8", "11", "3"])
+    answers = iter(["1", "3", "1", "5", "2", "3", "4", "10", "13", "3"])
     out = []
     Game(saves, auto=True, seed=1, read=lambda _: next(answers), write=out.append).run()
     text = "\n".join(out)

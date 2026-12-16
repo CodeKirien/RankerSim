@@ -15,7 +15,7 @@ from typing import Callable
 from ..combat.battle import party_pools
 from ..combat.cli import run_battle
 from ..combat.data import items, resolve_item
-from . import clock, town
+from . import bonds, clock, town
 from .expedition import Expedition, open_portal, portals, use_item
 from .saves import SaveManager, can_save
 from .state import GATE, PORTAL, WORLD, GameState
@@ -190,7 +190,7 @@ class Game:
         open_ones = [p for p in s.opened if not s.progress(p).completed]
         options = [f"Go to {portals()[p].name}" for p in open_ones]
         options += ["Association", "Shop", "Work a shift (1 slot)", "Craft: Alchemy (1 slot)",
-                    "Party", "Items"]
+                    "Spend time with someone (1 slot)", "Companions", "Party", "Items"]
         if s.rent.owed:
             options.append(f"Pay rent ({s.rent.owed})")
         if not s.rent.housed:
@@ -211,6 +211,10 @@ class Game:
                 self.write(line)
         elif action.startswith("Craft"):
             self.craft()
+        elif action.startswith("Spend time"):
+            self.time_together()
+        elif action == "Companions":
+            self.companions()
         elif action == "Party":
             self.party_status()
         elif action == "Items":
@@ -231,6 +235,57 @@ class Game:
         else:
             return False
         return True
+
+    def companions(self) -> None:
+        """Bonds, party changes, and tactics. None of this takes time."""
+        s = self.state
+        while True:
+            for cid in s.bonds:
+                where = "party" if s.companion(cid) in s.party else "bench"
+                self.write(f"  {bonds.describe(s, cid)}  [{where}, "
+                           f"tactic: {s.companion(cid).tactic}]")
+            ids = list(s.bonds)
+            if not ids:
+                self.write("  No companions yet.")
+                return
+            pick = self.menu("Which companion?", [s.companion(c).name for c in ids] + ["Back"])
+            if pick == len(ids):
+                return
+            cid = ids[pick]
+            ch = s.companion(cid)
+            in_party = ch in s.party
+            what = self.menu(ch.name, ["Leave the party" if in_party else "Join the party",
+                                       "Set tactic", "Back"])
+            if what == 0:
+                change = bonds.leave if in_party else bonds.join
+                if self.attempt(lambda: change(s, cid) or True):
+                    self.write(f"{ch.name} {'leaves' if in_party else 'joins'} the party.")
+            elif what == 1:
+                t = self.menu(f"Tactic for {ch.name}?",
+                              [t.title() for t in bonds.TACTICS])
+                bonds.set_tactic(s, cid, bonds.TACTICS[t])
+
+    def time_together(self) -> None:
+        s = self.state
+        ids = list(s.bonds)
+        if not ids:
+            self.write("No one to spend time with yet.")
+            return
+        pick = self.menu("Spend time with whom?",
+                         [bonds.describe(s, c) for c in ids] + ["Back"])
+        if pick == len(ids):
+            return
+        cid = ids[pick]
+        offered = bonds.hangouts(s, cid)
+        if not offered:
+            self.write("Nothing to do together right now.")
+            return
+        h = self.menu("What do you do?", [o["text"] for o in offered] + ["Back"])
+        if h == len(offered):
+            return
+        result = self.attempt(bonds.spend_time, s, cid, offered[h]["id"], rng=self.rng)
+        for line in result.log if result else ():
+            self.write(line)
 
     def association(self) -> None:
         """Association business takes no time."""

@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from ..character import Character, character_from_dict, character_to_dict
-from ..combat.data import sample_party
+from ..combat.data import build_companion, companion_defs, sample_party
 from ..config import default_config
 
 WORLD, GATE, PORTAL = "world", "gate", "portal"
@@ -31,8 +31,22 @@ class RentState:
 
 
 @dataclass
+class BondState:
+    """One companion's bond. The rank comes from points (see game/bonds.py),
+    never above the ceiling; offenses lower the ceiling for good."""
+
+    points: int = 0
+    ceiling: int = 10
+    offenses: list[str] = field(default_factory=list)
+    rewards_done: list[int] = field(default_factory=list)  # ranks already rewarded
+    # Reserved for relationships (Layer 7 leaves them to the story):
+    terms: str | None = None  # e.g. "exclusive" or "open"
+    flags: list[str] = field(default_factory=list)
+
+
+@dataclass
 class GameState:
-    party: list[Character]
+    party: list[Character]  # who is in the party now, protagonist first
     inventory: Counter = field(default_factory=Counter)
     money: int = 0
     bestiary: set[tuple[str, int]] = field(default_factory=set)
@@ -49,13 +63,32 @@ class GameState:
     portal_today: bool = False  # one portal entry (or rank trial) per day
     rank: str = "E"
     rent: RentState = field(default_factory=RentState)
+    bench: list[Character] = field(default_factory=list)  # recruited, not in the party
+    bonds: dict[str, BondState] = field(default_factory=dict)  # by companion id
 
     @classmethod
     def new(cls) -> "GameState":
         party, inventory = sample_party()
         cfg = default_config()
-        return cls(party=party, inventory=Counter(inventory),
-                   money=cfg["economy"]["starting_money"], date=cfg["calendar"]["start_date"])
+        state = cls(party=party, inventory=Counter(inventory),
+                    money=cfg["economy"]["starting_money"], date=cfg["calendar"]["start_date"])
+        for d in companion_defs():
+            if d.get("starts_recruited"):
+                if not d.get("starts_in_party"):
+                    state.bench.append(build_companion(d))
+                state.bonds[d["id"]] = BondState(ceiling=d.get("ceiling", 10))
+        return state
+
+    @property
+    def roster(self) -> list[Character]:
+        """Everyone recruited: the party, then the bench."""
+        return self.party + self.bench
+
+    def companion(self, companion_id: str) -> Character:
+        for ch in self.roster:
+            if ch.companion_id == companion_id:
+                return ch
+        raise KeyError(f"{companion_id} has not been recruited")
 
     @property
     def protagonist(self) -> Character:
@@ -81,6 +114,8 @@ class GameState:
             "portal_today": self.portal_today,
             "rank": self.rank,
             "rent": asdict(self.rent),
+            "bench": [character_to_dict(c) for c in self.bench],
+            "bonds": {k: asdict(v) for k, v in self.bonds.items()},
         }
 
     @classmethod
@@ -100,4 +135,6 @@ class GameState:
             portal_today=d["portal_today"],
             rank=d["rank"],
             rent=RentState(**d["rent"]),
+            bench=[character_from_dict(c) for c in d["bench"]],
+            bonds={k: BondState(**v) for k, v in d["bonds"].items()},
         )

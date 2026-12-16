@@ -391,3 +391,16 @@ checks = [["running", 20], ["persuasion", 15]]
 order = ["E", "D", "C", "B", "A", "S"]
 # Total attributes (all six) to be eligible for the next trial
 eligible = { D = 120, C = 300, B = 550, A = 850, S = 1200 }
+
+# ---------------------------------------------------------------- Phase 7 ---
+[party]
+max_size = 4  # including the protagonist
+
+[bonds]
+max_rank = 10
+# Total bond points needed for each rank (rank 1 = met).
+rank_points = [0, 10, 25, 45, 70, 100, 135, 175, 220, 270]
+# An offense lowers the ceiling (the highest rank the bond can reach, now or
+# after repair) by this many ranks unless the choice sets its own drop.
+offense_ceiling_drop = 1
+min_ceiling = 1

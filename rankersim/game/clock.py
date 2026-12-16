@@ -77,7 +77,7 @@ def sleep(state: GameState, config: Mapping[str, Any] | None = None) -> list[str
     and rank notices come due. Sleeping early skips the day's other slots."""
     if state.location["where"] == PORTAL:
         raise ValueError("you can't sleep inside a portal")
-    for ch in state.party:
+    for ch in state.roster:
         ch.hp = ch.mana = None  # None = full
         ch.down = False
         ch.conditions.clear()

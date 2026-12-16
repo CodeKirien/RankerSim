@@ -188,10 +188,33 @@ def enemy_character(enemy: EnemyDef) -> Character:
                            attributes=enemy.attributes, offhand=enemy.offhand)
 
 
+def companion_defs() -> list[dict[str, Any]]:
+    """Companion data (companions.json): builds, bond rewards, and hangouts."""
+    return _load("companions")["companions"]
+
+
+def build_companion(d: Mapping[str, Any]) -> Character:
+    b = d["build"]
+    ch = build_character(d["name"], b["skills"], b.get("weapon"), b.get("armor"),
+                         offhand=b.get("offhand"))
+    ch.companion_id = d["id"]
+    return ch
+
+
+def build_protagonist() -> Character:
+    m = _load("party")["members"][0]
+    ch = build_character(m["name"], m["skills"], m.get("weapon"), m.get("armor"),
+                         offhand=m.get("offhand"))
+    ch.protagonist = True
+    return ch
+
+
+def starting_inventory() -> dict[str, int]:
+    return dict(_load("party")["inventory"])
+
+
 def sample_party() -> tuple[list[Character], dict[str, int]]:
-    data = _load("party")
-    party = [build_character(m["name"], m["skills"], m.get("weapon"), m.get("armor"),
-                             offhand=m.get("offhand"))
-             for m in data["members"]]
-    party[0].protagonist = True
-    return party, dict(data["inventory"])
+    """The protagonist plus every companion that starts in the party."""
+    party = [build_protagonist()]
+    party += [build_companion(d) for d in companion_defs() if d.get("starts_in_party")]
+    return party, starting_inventory()

@@ -15,7 +15,7 @@ from typing import Any, Callable
 from ..config import default_config
 from .state import GATE, PORTAL, WORLD, GameState
 
-SAVE_VERSION = 2
+SAVE_VERSION = 3
 
 
 def _v0_to_v1(state: dict[str, Any]) -> dict[str, Any]:
@@ -38,7 +38,31 @@ def _v1_to_v2(state: dict[str, Any]) -> dict[str, Any]:
     return state
 
 
-MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {0: _v0_to_v1, 1: _v1_to_v2}
+def _v2_to_v3(state: dict[str, Any]) -> dict[str, Any]:
+    """v2 (Phase 6) had no companions: party members other than the
+    protagonist become companions (matched to companions.json by name)."""
+    from ..combat.data import companion_defs
+
+    state = dict(state)
+    by_name = {d["name"]: d for d in companion_defs()}
+    bonds = {}
+    party = []
+    for c in state["party"]:
+        c = {**c, "tactic": c.get("tactic", "manual")}
+        if not c.get("protagonist") and c["name"] in by_name:
+            d = by_name[c["name"]]
+            c["companion_id"] = d["id"]
+            bonds[d["id"]] = {"points": 0, "ceiling": d.get("ceiling", 10), "offenses": [],
+                              "rewards_done": [], "terms": None, "flags": []}
+        party.append(c)
+    state["party"] = party
+    state.setdefault("bench", [])
+    state.setdefault("bonds", bonds)
+    return state
+
+
+MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {
+    0: _v0_to_v1, 1: _v1_to_v2, 2: _v2_to_v3}
 
 
 def migrate(version: int, state: dict[str, Any]) -> dict[str, Any]:
