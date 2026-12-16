@@ -69,18 +69,18 @@ def test_build_character_refuses_a_bad_offhand():
 
 # --- dual wielding --------------------------------------------------------------------------
 def test_offhand_penalty_shrinks_with_level():
-    assert R.offhand_hit_penalty(0) == 20 and R.offhand_hit_penalty(100) == 0
-    assert R.offhand_damage(0) == 0.5 and R.offhand_damage(100) == pytest.approx(0.8)
-    assert R.offhand_damage(50) == pytest.approx(0.65)
+    assert R.offhand_hit_penalty(0) == 25 and R.offhand_hit_penalty(100) == 5
+    assert R.offhand_damage(0) == 0.3 and R.offhand_damage(100) == pytest.approx(0.5)
+    assert R.offhand_damage(50) == pytest.approx(0.4)
 
 
 def test_dual_wield_attack_adds_an_offhand_hit():
-    b = battle(party=[hero(offhand="steel_dagger", daggers=10)])
+    b = battle(party=[hero(offhand="steel_dagger", daggers=10)], rng=FixedRng(0.2))
     me, foe = b.party[0], b.enemies[0]
     p = b.profile(me, Action("attack", foe))
     assert p.follow is not None and p.follow.name == "Off-hand"
     assert p.follow.hit == pytest.approx(
-        items()["steel_dagger"].accuracy + 10 + b.b(me, "DEX") - 20)
+        items()["steel_dagger"].accuracy + 10 + b.b(me, "DEX") - 25)
     assert "+ OFF-HAND" in render_forecast(b, me, Action("attack", foe))
     foe.hp = foe.max_hp = 10**6
     b.current = me
@@ -95,7 +95,7 @@ def test_dual_wield_training_lowers_the_penalty():
     plo = lo.profile(lo.party[0], Action("attack", lo.enemies[0])).follow
     phi = hi.profile(hi.party[0], Action("attack", hi.enemies[0])).follow
     assert phi.hit - plo.hit == pytest.approx(20)
-    assert phi.damage / plo.damage == pytest.approx(0.8 / 0.5)
+    assert phi.damage / plo.damage == pytest.approx(0.5 / 0.3)
 
 
 def test_no_offhand_follow_up_without_a_second_weapon():
@@ -112,8 +112,8 @@ def test_dual_wield_adds_weight_to_speed():
 # --- shields -------------------------------------------------------------------------------------
 def test_block_chance_and_reduction():
     assert R.block_chance(15, 40) == 25
-    assert R.block_chance(25, 200) == 50  # capped
-    assert R.block_reduction(0) == 0.5 and R.block_reduction(100) == 0.75
+    assert R.block_chance(25, 200) == 35  # capped
+    assert R.block_reduction(0) == 0.35 and R.block_reduction(100) == 0.6
 
 
 def test_attacks_on_a_shielded_target_forecast_the_block():
