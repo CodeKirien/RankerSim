@@ -1,20 +1,122 @@
 [
- {"id": "forage", "name": "Forage", "skill": "foraging", "tags": ["foraging", "gathering"],
-  "on_fail": ["time spent"]},
- {"id": "pick_lock", "name": "Lockpick", "skill": "lockpicking", "requires_item": "lockpicks",
-  "tags": ["lockpicking", "dexterity"], "on_fail": ["pick breaks", "noise"],
-  "reveal": {"skill": "lockpicking", "level": 1}},
- {"id": "brew_healing_potion", "name": "Brew", "skill": "healing_potion",
-  "requires_item": "alchemy_kit", "tags": ["alchemy", "healing_potion", "crafting"],
-  "graded": true, "on_fail": ["ingredients lost"], "reveal": {"skill": "alchemy", "level": 1}},
- {"id": "sword_strike", "name": "Strike", "skill": "swords", "requires_item": "sword",
-  "tags": ["melee", "blade", "attack", "swords", "one_handed"], "on_fail": ["miss"]},
- {"id": "flame_blade_strike", "name": "Flame Blade", "skill": "flame_blade",
-  "tags": ["melee", "fire", "attack", "flame_blade", "one_handed"], "on_fail": ["miss"]},
- {"id": "cast_fireball", "name": "Fireball", "skill": "fireball",
-  "tags": ["spell", "fire", "fire_magic", "fireball"], "on_fail": ["mana spent"]},
- {"id": "dodge", "name": "Dodge", "skill": "evasion", "tags": ["evasion"], "on_fail": ["hit"]},
- {"id": "haggle", "name": "Haggle", "skill": "bargaining", "tags": ["bargaining", "social"],
-  "graded": true, "on_fail": ["no more haggling today"],
-  "reveal": {"skill": "insight", "level": 10}}
+ {
+  "id": "forage",
+  "name": "Forage",
+  "skill": "foraging",
+  "tags": [
+   "foraging",
+   "gathering"
+  ],
+  "on_fail": [
+   "time spent"
+  ]
+ },
+ {
+  "id": "pick_lock",
+  "name": "Lockpick",
+  "skill": "lockpicking",
+  "requires_item": "lockpicks",
+  "tags": [
+   "lockpicking",
+   "dexterity"
+  ],
+  "on_fail": [
+   "pick breaks",
+   "noise"
+  ],
+  "reveal": {
+   "skill": "lockpicking"
+  }
+ },
+ {
+  "id": "brew_healing_potion",
+  "name": "Brew",
+  "skill": "healing_potion",
+  "requires_item": "alchemy_kit",
+  "tags": [
+   "alchemy",
+   "healing_potion",
+   "crafting"
+  ],
+  "graded": true,
+  "on_fail": [
+   "ingredients lost"
+  ],
+  "reveal": {
+   "skill": "alchemy"
+  }
+ },
+ {
+  "id": "sword_strike",
+  "name": "Strike",
+  "skill": "swords",
+  "requires_item": "sword",
+  "tags": [
+   "melee",
+   "blade",
+   "attack",
+   "swords",
+   "one_handed"
+  ],
+  "on_fail": [
+   "miss"
+  ]
+ },
+ {
+  "id": "flame_blade_strike",
+  "name": "Flame Blade",
+  "skill": "flame_blade",
+  "tags": [
+   "melee",
+   "fire",
+   "attack",
+   "flame_blade",
+   "one_handed"
+  ],
+  "on_fail": [
+   "miss"
+  ]
+ },
+ {
+  "id": "cast_fireball",
+  "name": "Fireball",
+  "skill": "fireball",
+  "tags": [
+   "spell",
+   "fire",
+   "fire_magic",
+   "fireball"
+  ],
+  "on_fail": [
+   "mana spent"
+  ]
+ },
+ {
+  "id": "dodge",
+  "name": "Dodge",
+  "skill": "evasion",
+  "tags": [
+   "evasion"
+  ],
+  "on_fail": [
+   "hit"
+  ]
+ },
+ {
+  "id": "haggle",
+  "name": "Haggle",
+  "skill": "bargaining",
+  "tags": [
+   "bargaining",
+   "social"
+  ],
+  "graded": true,
+  "on_fail": [
+   "no more haggling today"
+  ],
+  "reveal": {
+   "skill": "insight",
+   "level": 10
+  }
+ }
 ]

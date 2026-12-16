@@ -7,6 +7,7 @@ odds. What Analysis changes is only how precisely the player sees them.
 from __future__ import annotations
 
 import math
+import random
 from dataclasses import dataclass, field
 from typing import Any, Mapping
 
@@ -24,14 +25,41 @@ def uncertainty(analysis: float, config: Mapping[str, Any] | None = None) -> flo
     return max(0.0, c["uncertainty_base"] - analysis / c["uncertainty_analysis_divisor"])
 
 
-def chance_range(chance: float, u: float) -> tuple[float, float]:
-    """True chance +/- U points, clamped to 0-100."""
-    return max(0.0, chance - u), min(100.0, chance + u)
+class RangeOffsets:
+    """Where the true value sits inside a forecast range, fixed per enemy instance.
+
+    Each stat (hit, damage, ...) gets its own position from 0 (true value at
+    the bottom of the range) to 1 (at the top), drawn once and kept for the
+    life of the instance, so the range does not jump between turns. As
+    Analysis rises the range narrows around the true value until it is exact.
+    """
+
+    def __init__(self, rng: random.Random | None = None):
+        self._rng = rng or random.Random()
+        self._offsets: dict[str, float] = {}
+
+    def get(self, stat: str) -> float:
+        if stat not in self._offsets:
+            self._offsets[stat] = self._rng.random()
+        return self._offsets[stat]
 
 
-def value_range(value: float, u: float) -> tuple[float, float]:
-    """A value such as damage, +/- U percent."""
-    return value * (1 - u / 100.0), value * (1 + u / 100.0)
+CENTERED = 0.5
+
+
+def chance_range(chance: float, u: float, offset: float = CENTERED) -> tuple[float, float]:
+    """A window 2U points wide containing the true chance, clamped to 0-100.
+
+    offset 0.5 centres it; other offsets place the true value elsewhere inside.
+    """
+    low = chance - 2 * u * offset
+    return max(0.0, low), min(100.0, low + 2 * u)
+
+
+def value_range(value: float, u: float, offset: float = CENTERED) -> tuple[float, float]:
+    """A window 2U percent of `value` wide that contains `value`."""
+    low = value * (1 - 2 * u * offset / 100.0)
+    return low, low + value * 2 * u / 100.0
 
 
 def _round(x: float) -> int:
@@ -51,20 +79,26 @@ def format_percent(p: float) -> str:
     return f"{_round(p)}%"
 
 
-def format_chance(p: float, u: float = 0.0, hidden: bool = False) -> str:
+def format_chance(p: float, u: float = 0.0, hidden: bool = False,
+                  offset: float = CENTERED) -> str:
     if hidden:
         return "??%"
     if u <= 0:
         return format_percent(p)
-    lo, hi = chance_range(p, u)
+    lo, hi = chance_range(p, u, offset)
     return f"{_round(lo)}–{_round(hi)}%"
 
 
-def format_value(v: float, u: float = 0.0) -> str:
+def format_value(v: float, u: float = 0.0, offset: float = CENTERED) -> str:
     if u <= 0:
         return str(_round(v))
-    lo, hi = value_range(v, u)
+    lo, hi = value_range(v, u, offset)
     return f"{_round(lo)}–{_round(hi)}"
+
+
+def reveal_level(tier: str, config: Mapping[str, Any] | None = None) -> float:
+    """Default skill level needed to see exact odds against a target of `tier`."""
+    return _cfg(config)["reveal_by_tier"][tier]
 
 
 def render_box(title: str, lines: list[str], width: int | None = None,
@@ -93,6 +127,7 @@ class Forecast:
     show_crit: bool = False
     hidden: bool = False  # unfamiliar task: SUCCESS ??%
     uncertainty: float = 0.0
+    offset: float = CENTERED  # where the truth sits in the range (per instance)
 
     @property
     def skipped(self) -> bool:
@@ -102,7 +137,8 @@ class Forecast:
     def lines(self) -> list[str]:
         a = self.assessment
         out = [self.target] if self.target else []
-        out.append(f"SUCCESS {format_chance(a.true_chance, self.uncertainty, self.hidden)}")
+        chance = format_chance(a.true_chance, self.uncertainty, self.hidden, self.offset)
+        out.append(f"SUCCESS {chance}")
         if self.graded and not self.hidden:
             out.append(f"QUALITY {a.quality.value}")
         if self.show_crit and not self.hidden:

@@ -11,7 +11,7 @@ from typing import Any, Mapping
 
 from .character import Character, UseResult
 from .config import DATA_DIR
-from .forecast import Forecast
+from .forecast import Forecast, reveal_level
 from .resolution import Outcome
 
 
@@ -48,17 +48,27 @@ def can_attempt(ch: Character, action: ActionDef) -> bool:
     return kind not in ("child",) or ch.has(action.skill)
 
 
-def is_hidden(ch: Character, action: ActionDef) -> bool:
+def is_hidden(ch: Character, action: ActionDef, target_tier: str | None = None) -> bool:
+    """??% until the reveal skill is high enough.
+
+    The level comes from the action's own "reveal" entry if it sets one,
+    otherwise from the target's rarity tier (config [forecast.reveal_by_tier]).
+    """
     if not action.reveal:
         return False
-    return ch.level(action.reveal["skill"]) < action.reveal["level"]
+    level = action.reveal.get("level")
+    if level is None:
+        level = reveal_level(target_tier or "common")
+    return ch.level(action.reveal["skill"]) < level
 
 
 def forecast(ch: Character, action: ActionDef, difficulty: float, target: str = "",
-             modifiers: Mapping[str, float] | None = None) -> Forecast:
+             modifiers: Mapping[str, float] | None = None,
+             target_tier: str | None = None) -> Forecast:
     a = ch.resolver.assess(ch.check(action.skill, difficulty, modifiers))
     return Forecast(action.name, a, target=target, on_fail=list(action.on_fail),
-                    graded=action.graded, show_crit=action.graded, hidden=is_hidden(ch, action))
+                    graded=action.graded, show_crit=action.graded,
+                    hidden=is_hidden(ch, action, target_tier))
 
 
 def perform(ch: Character, action: ActionDef, difficulty: float,

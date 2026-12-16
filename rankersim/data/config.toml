@@ -40,6 +40,18 @@ uncertainty_base = 25.0
 uncertainty_analysis_divisor = 4.0
 box_width = 42
 
+# Suggested defaults: the relevant skill level needed before an unfamiliar
+# task shows its real odds instead of SUCCESS ??%, by the target's rarity
+# tier (item names; skills share the same six tiers and colors). An action's
+# own "reveal" entry overrides these.
+[forecast.reveal_by_tier]
+common = 1
+rare = 10
+epic = 25
+unique = 40
+legendary = 60
+mythic = 80
+
 # ---------------------------------------------------------------- Phase 2 ---
 [skills]
 max_level = 100

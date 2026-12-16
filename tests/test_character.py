@@ -213,3 +213,23 @@ def test_unfamiliar_task_shows_question_marks():
     assert "SUCCESS ??%" in forecast(ch, A["pick_lock"], 10).render()
     perform(ch, A["pick_lock"], 10, rng=random.Random(1))
     assert "??%" not in forecast(ch, A["pick_lock"], 10).render()
+
+
+# --- reveal thresholds by target rarity ---------------------------------------------
+@pytest.mark.parametrize("tier, level_needed", [
+    ("common", 1), ("rare", 10), ("epic", 25), ("unique", 40), ("legendary", 60), ("mythic", 80),
+])
+def test_reveal_level_follows_target_tier(tier, level_needed):
+    ch = make(lockpicking=level_needed - 1)
+    ch.give_item("lockpicks")
+    hidden = forecast(ch, A["pick_lock"], 10, target_tier=tier).render()
+    ch.skills["lockpicking"].level = level_needed
+    shown = forecast(ch, A["pick_lock"], 10, target_tier=tier).render()
+    assert "??%" in hidden and "??%" not in shown
+
+
+def test_action_can_override_tier_threshold():
+    ch = make(insight=9)
+    assert "??%" in forecast(ch, A["haggle"], 10, target_tier="common").render()
+    ch.skills["insight"].level = 10
+    assert "??%" not in forecast(ch, A["haggle"], 10, target_tier="mythic").render()
