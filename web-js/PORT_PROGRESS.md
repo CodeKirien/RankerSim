@@ -26,4 +26,5 @@ Status (update after each step)
 - [x] rng.js matches Python (checked vs CPython, 6 seeds)
 - [x] py.js round / fixed / g match Python
 - [x] Layer 1 done: data, resolution, skills, character, actions, forecast; tests/layer1.test.js passes (node --test tests/*.test.js)
-- [ ] Layer 2: combat (next: read rankersim/combat/rules.py, data.py, battle.py, tactics.py, view.py, cli.py)
+- [x] Layer 2 done: src/combat/{rules,data,battle,tactics,view,run}.js. tests/combat.diff.test.js runs 90 seeded battles in Python and JS (gear builds, all enemies, tactics, menus) and they match line for line.
+- [ ] Layer 3: world (next: rankersim/game/state.py, clock.py, town.py, bonds.py, gear.py, expedition.py, base.py, saves.py, cli.py)
