@@ -25,3 +25,5 @@ Layers
 Status (update after each step)
 - [x] rng.js matches Python (checked vs CPython, 6 seeds)
 - [x] py.js round / fixed / g match Python
+- [x] Layer 1 done: data, resolution, skills, character, actions, forecast; tests/layer1.test.js passes (node --test tests/*.test.js)
+- [ ] Layer 2: combat (next: read rankersim/combat/rules.py, data.py, battle.py, tactics.py, view.py, cli.py)
