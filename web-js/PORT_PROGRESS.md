@@ -27,4 +27,5 @@ Status (update after each step)
 - [x] py.js round / fixed / g match Python
 - [x] Layer 1 done: data, resolution, skills, character, actions, forecast; tests/layer1.test.js passes (node --test tests/*.test.js)
 - [x] Layer 2 done: src/combat/{rules,data,battle,tactics,view,run}.js. tests/combat.diff.test.js runs 90 seeded battles in Python and JS (gear builds, all enemies, tactics, menus) and they match line for line.
-- [ ] Layer 3: world (next: rankersim/game/state.py, clock.py, town.py, bonds.py, gear.py, expedition.py, base.py, saves.py, cli.py)
+- [x] Layer 3 done: src/game/{state,clock,town,gear,bonds,expedition,base,saves,game,views}.js. tests/game.diff.test.js plays 16 whole seeded games (scripted player) in Python and JS: every line, menu, screen data and final save match. Extra checks cover rent/eviction, rank trials, bonds and statuses. Note: Python 3.12+ sum() is compensated; JS uses py.sum to match.
+- [ ] Layer 4: browser saves (SaveManager already has LocalStorage + exportSlot/importSlot; next: wire into UI, tests)

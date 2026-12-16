@@ -5,6 +5,7 @@
 
 import { defaultConfig } from "./data.js";
 import { Random } from "./rng.js";
+import { sum } from "./py.js";
 
 export const Quality = Object.freeze({
   CRUDE: "Crude", STANDARD: "Standard", FINE: "Fine", MASTERWORK: "Masterwork",
@@ -54,7 +55,7 @@ export class Resolver {
   }
 
   power(skillLevel, attribute, modifiers = null) {
-    const mods = Object.values(modifiers || {}).reduce((a, b) => a + b, 0);
+    const mods = sum(Object.values(modifiers || {}));
     return skillLevel + this.attributeBonus(attribute) + mods;
   }
 

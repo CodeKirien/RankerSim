@@ -12,7 +12,7 @@ import { RangeOffsets } from "../forecast.js";
 import { Check, Resolver, trueChance } from "../resolution.js";
 import { Progression } from "../skills.js";
 import { Random } from "../rng.js";
-import { Counter, round, title } from "../py.js";
+import { Counter, round, sum, title } from "../py.js";
 import { EnemyDef, enemies, enemyCharacter, items, moves, resolveItem } from "./data.js";
 import { CombatRules } from "./rules.js";
 
@@ -224,7 +224,7 @@ export class Battle {
     const held = (w ? w.weight : 0) + (o ? o.weight : 0);
     const wb = r.weaponBurden(held, this.b(c, "STR"));
     const ab = a ? r.armorBurden(a.weight, c.level(a.skill)) : 0.0;
-    const bonus = Object.keys(c.statuses).reduce((s, st) => s + (r.status(st).speed ?? 0), 0);
+    const bonus = sum(Object.keys(c.statuses).map((st) => r.status(st).speed ?? 0));
     return r.speed(this.b(c, "DEX"), wb, ab) + bonus;
   }
 
@@ -248,7 +248,7 @@ export class Battle {
     return this.rules.resistance(this.b(c, "WIS"), lvl);
   }
 
-  hitMods(c) { return Object.keys(c.statuses).reduce((s, st) => s + (this.rules.status(st).hit ?? 0), 0); }
+  hitMods(c) { return sum(Object.keys(c.statuses).map((st) => this.rules.status(st).hit ?? 0)); }
 
   weaponSkill(c, weapon = null) {
     const w = weapon || c.weapon;

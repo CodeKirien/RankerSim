@@ -1,6 +1,7 @@
 // Layer 1: skill definitions (data/skills.json) and progression math.
 
 import { data, defaultConfig } from "./data.js";
+import { sum } from "./py.js";
 
 export const ATTRIBUTES = ["STR", "DEX", "END", "INT", "WIS", "CHA"];
 export const KINDS = ["core", "child", "subskill", "style", "system", "evolution"];
@@ -55,7 +56,7 @@ export class SkillBook {
     const keys = Object.keys(d.attributes);
     if (keys.length) {
       if (keys.some((a) => !ATTRIBUTES.includes(a))) throw new Error(`${d.id}: unknown attribute`);
-      const total = Object.values(d.attributes).reduce((a, b) => a + b, 0);
+      const total = sum(Object.values(d.attributes));
       if (Math.abs(total - 1) > 1e-3) throw new Error(`${d.id}: attribute split must total 100%`);
     }
     if (d.feeds_attributes && !keys.length) throw new Error(`${d.id}: ${d.kind} skills need attributes`);
@@ -117,9 +118,9 @@ export class Progression {
   }
 
   totalXp(level, tier = "mundane", subskill = false) {
-    let t = 0;
-    for (let n = 1; n < level; n++) t += this.xpToNext(n, tier, subskill);
-    return t;
+    const parts = [];
+    for (let n = 1; n < level; n++) parts.push(this.xpToNext(n, tier, subskill));
+    return sum(parts);
   }
 
   challenge(raw) {
@@ -143,6 +144,6 @@ export class Progression {
     const shares = this.attr_cfg.falloff;
     const tail = this.attr_cfg.tail;
     const ordered = [...contributions].sort((a, b) => b - a);
-    return ordered.reduce((s, v, i) => s + v * (i < shares.length ? shares[i] : tail), 0);
+    return sum(ordered.map((v, i) => v * (i < shares.length ? shares[i] : tail)));
   }
 }

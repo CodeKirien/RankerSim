@@ -58,7 +58,18 @@ export function str(x) {
 
 export const floordiv = (a, b) => Math.floor(a / b);
 export const mod = (a, b) => ((a % b) + b) % b;
-export const sum = (xs) => xs.reduce((a, b) => a + b, 0);
+/** Python 3.12+ sum(): Neumaier-compensated, so it matches the Python game to the last bit. */
+export function sum(xs) {
+  let f = 0.0, c = 0.0;
+  for (const x of xs) {
+    const t = f + x;
+    if (Math.abs(f) >= Math.abs(x)) c += (f - t) + x;
+    else c += (x - t) + f;
+    f = t;
+  }
+  if (c && Number.isFinite(c)) f += c;
+  return f;
+}
 export const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 export const range = (a, b) => {
   if (b === undefined) { b = a; a = 0; }

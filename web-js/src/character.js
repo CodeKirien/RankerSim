@@ -4,7 +4,7 @@
 
 import { Check, Resolver } from "./resolution.js";
 import { ATTRIBUTES, Progression, defaultSkillbook } from "./skills.js";
-import { Counter } from "./py.js";
+import { Counter, sum } from "./py.js";
 
 const CONDITION_KEYS = [["count", "tag"], ["count", "tag", "while"], ["item"], ["flag"], ["level", "skill"]];
 const sameKeys = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -94,25 +94,25 @@ export class Character {
   }
 
   totalAttributes() {
-    return Object.values(this.attributes()).reduce((a, b) => a + b, 0);
+    return sum(Object.values(this.attributes()));
   }
 
   /** Attribute bonuses are averaged (weighted by the split), never added. */
   bonus(split, attrs) {
-    return Object.entries(split).reduce((s, [a, share]) => s + share * this.resolver.attributeBonus(attrs[a]), 0);
+    return sum(Object.entries(split).map(([a, share]) => share * this.resolver.attributeBonus(attrs[a])));
   }
 
   power(skillId, modifiers = null) {
     const d = this.definition(skillId);
     const attrs = this.attributes();
-    const mods = Object.values(modifiers || {}).reduce((a, b) => a + b, 0);
+    const mods = sum(Object.values(modifiers || {}));
     if (d.kind === "subskill") return this.power(d.parent, modifiers);
     if (d.kind === "child") {
       if (!this.has(skillId)) throw new Error(`${skillId} is not unlocked`);
       const weights = { [skillId]: d.self_weight, ...d.parents };
-      const total = Object.values(weights).reduce((a, b) => a + b, 0);
+      const total = sum(Object.values(weights));
       const scale = Math.min(1.0, this.prog.cfg.child_weight_cap / total);
-      const skillPart = Object.entries(weights).reduce((s, [id, w]) => s + w * scale * this.level(id), 0);
+      const skillPart = sum(Object.entries(weights).map(([id, w]) => w * scale * this.level(id)));
       return skillPart + this.bonus(d.attributes, attrs) + mods;
     }
     if (d.kind === "core") return this.level(skillId) + this.bonus(d.attributes, attrs) + mods;
