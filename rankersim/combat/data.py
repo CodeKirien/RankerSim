@@ -90,6 +90,7 @@ class EnemyDef:
     immune: tuple[str, ...] = ()
     moves: Mapping[str, float] = field(default_factory=dict)
     phases: tuple[Mapping[str, Any], ...] = ()
+    attributes: Mapping[str, float] | None = None  # fixed stats instead of computed
 
     @property
     def boss(self) -> bool:
@@ -115,22 +116,33 @@ def enemies() -> dict[str, EnemyDef]:
     return out
 
 
-def build_character(name: str, skills: Mapping[str, int], weapon: str | None = None,
-                    armor: str | None = None, book: SkillBook | None = None) -> Character:
+def resolve_item(item: "str | Item | None") -> "Item | None":
+    """Equipment is an item id from items.json, or an Item built on the fly."""
+    if item is None or isinstance(item, Item):
+        return item
+    return items()[item]
+
+
+def build_character(name: str, skills: Mapping[str, int], weapon: "str | Item | None" = None,
+                    armor: "str | Item | None" = None, book: SkillBook | None = None,
+                    attributes: Mapping[str, float] | None = None) -> Character:
     """A character with the given skill levels already learned."""
     ch = Character(name, book=book or default_skillbook())
     for skill_id, level in skills.items():
         ch.skills[skill_id] = SkillState(skill_id, level=level)
-    for slot, item_id in (("weapon", weapon), ("armor", armor)):
-        if item_id:
-            ch.equipment[slot] = item_id
-            ch.items[item_id] += 1
+    for slot, item in (("weapon", weapon), ("armor", armor)):
+        if item:
+            ch.equipment[slot] = item
+            ch.items[item.id if isinstance(item, Item) else item] += 1
+    if attributes is not None:
+        ch.attribute_override = dict(attributes)
     return ch
 
 
 def enemy_character(enemy: EnemyDef) -> Character:
     """Enemies are built from the same skill system as the party."""
-    return build_character(enemy.name, enemy.skills, enemy.weapon, enemy.armor)
+    return build_character(enemy.name, enemy.skills, enemy.weapon, enemy.armor,
+                           attributes=enemy.attributes)
 
 
 def sample_party() -> tuple[list[Character], dict[str, int]]:

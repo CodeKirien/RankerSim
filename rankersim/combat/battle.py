@@ -20,7 +20,7 @@ from ..character import Character
 from ..forecast import RangeOffsets, uncertainty
 from ..resolution import Check, Resolver, true_chance
 from ..skills import Progression
-from .data import EnemyDef, Item, Move, enemies, enemy_character, items, moves
+from .data import EnemyDef, Item, Move, enemies, enemy_character, items, moves, resolve_item
 from .rules import CombatRules
 
 PARTY, ENEMY = "party", "enemy"
@@ -51,7 +51,10 @@ class Combatant:
     planned: str | None = None  # next move id ("basic" or a move)
     offsets: RangeOffsets | None = None  # where truth sits in forecast ranges
     label: str = ""
-    lone_wolf: float = 1.0  # Phase 7 hook: damage, HP, Mana, and turn multiplier
+    lone_wolf: float = 1.0  # Lone Wolf multiplier (see combat.lone_wolf.applies_to)
+    # Counters for the balance simulator
+    hits_taken: int = 0
+    first_stagger_hit: int | None = None  # hits taken when first Staggered
 
     @property
     def name(self) -> str:
@@ -63,13 +66,11 @@ class Combatant:
 
     @property
     def weapon(self) -> Item | None:
-        w = self.ch.equipment.get("weapon")
-        return items()[w] if w else None
+        return resolve_item(self.ch.equipment.get("weapon"))
 
     @property
     def armor(self) -> Item | None:
-        a = self.ch.equipment.get("armor")
-        return items()[a] if a else None
+        return resolve_item(self.ch.equipment.get("armor"))
 
     def level(self, skill: str | None) -> int:
         return self.ch.level(skill) if skill else 0
@@ -130,17 +131,18 @@ class Battle:
     def __init__(self, party: Sequence[Character], foes: Iterable[str | EnemyDef],
                  inventory: dict[str, int] | None = None, rng: random.Random | None = None,
                  bestiary: set | None = None, rules: CombatRules | None = None,
-                 ambush: str | None = None):
+                 ambush: str | None = None, config: dict | None = None):
         self.rng = rng or random.Random()
-        self.rules = rules or CombatRules.from_config()
-        self.resolver = Resolver.from_config()
-        self.prog = Progression.from_config()
+        self.rules = rules or CombatRules.from_config(config)
+        self.resolver = Resolver.from_config(config)
+        self.prog = Progression.from_config(config)
         self.inventory = inventory if inventory is not None else {}
         self.bestiary = bestiary if bestiary is not None else set()
         self.log: list[str] = []
         self.outcome: str | None = None
         self.current: Combatant | None = None
         self.insight: str | None = None  # last revealed enemy move
+        self.empty_slots = max(0, self.rules.cfg["lone_wolf"]["party_size"] - len(party))
         self.party = [self._make(ch, PARTY) for ch in party]
         defs = [enemies()[f] if isinstance(f, str) else f for f in foes]
         self.enemies = [self._make(enemy_character(d), ENEMY, d) for d in defs]
@@ -157,12 +159,21 @@ class Battle:
     def _make(self, ch: Character, side: str, enemy: EnemyDef | None = None) -> Combatant:
         a = ch.attributes()
         r = self.rules
-        max_hp = r.max_hp(a["END"], enemy=side == ENEMY)
-        max_mana = r.max_mana(a["INT"], a["WIS"])
+        # Lone Wolf: scales with empty party slots and its own level; boosts
+        # damage, max HP, max Mana, and turn frequency (not attributes).
+        wolf = 1.0
+        if side == PARTY and ch.has("lone_wolf"):
+            wolf = r.lone_wolf_multiplier(self.empty_slots, ch.level("lone_wolf"))
+        applies = r.cfg["lone_wolf"]["applies_to"]
+        hp_mult = wolf if "hp" in applies else 1.0
+        max_hp = r.cap(r.max_hp(a["END"]) * hp_mult, "player_max_hp") if side == PARTY \
+            else r.max_hp(a["END"], enemy=True)
+        max_mana = r.cap(r.max_mana(a["INT"], a["WIS"]) * (wolf if "mana" in applies else 1.0),
+                         "max_mana")
         c = Combatant(ch, side, max_hp=max_hp, hp=max_hp,
                       max_stamina=r.max_stamina(a["END"], a["STR"]), stamina=0.0,
                       max_mana=max_mana, mana=max_mana, enemy=enemy,
-                      offsets=RangeOffsets(self.rng))
+                      offsets=RangeOffsets(self.rng), lone_wolf=wolf)
         c.stamina = c.max_stamina
         if side == PARTY:  # HP and Mana carry over; no regeneration in dungeons
             c.hp = max_hp if ch.hp is None else min(ch.hp, max_hp)
@@ -215,8 +226,11 @@ class Battle:
         bonus = sum(r.status(s).get("speed", 0) for s in c.statuses)
         return r.speed(self.b(c, "DEX"), wb, ab) + bonus
 
+    def _wolf(self, c: Combatant, what: str) -> float:
+        return c.lone_wolf if what in self.rules.cfg["lone_wolf"]["applies_to"] else 1.0
+
     def _delay(self, c: Combatant, weight: float) -> float:
-        return self.rules.delay(weight, self.speed(c), c.lone_wolf)
+        return self.rules.delay(weight, self.speed(c), self._wolf(c, "turns"))
 
     def avoid(self, c: Combatant) -> float:
         if c.staggered:
@@ -431,7 +445,7 @@ class Battle:
         e = t.enemy
         mult = r.element_multiplier(p.element, *(
             (e.weak, e.resist, e.immune) if e else ((), (), ())))
-        dmg = dmg_internal * mult * self._rarity(c, p.skill) * c.lone_wolf
+        dmg = dmg_internal * mult * self._rarity(c, p.skill) * self._wolf(c, "damage")
         if t.staggered:
             dmg *= r.cfg["staggered_damage"]
             if m and m.finisher.get("damage"):
@@ -461,7 +475,7 @@ class Battle:
                            m.stagger), cost_mana=cost, skill=m.school,
                            heal=m.revive * t.max_hp, tags=(m.school, m.subskill))
         amount = r.spell_raw(m.base, c.level(m.school), self.b(c, "WIS"), m.power)
-        amount *= self._rarity(c, m.school) * c.lone_wolf * r.cfg["display_scale"]
+        amount *= self._rarity(c, m.school) * self._wolf(c, "damage") * r.cfg["display_scale"]
         return Profile(m.name, "heal", m.power, m.stagger,
                        r.action_weight("normal", m.power, m.stagger), cost_mana=cost,
                        skill=m.school, heal=amount, tags=(m.school, m.subskill))
@@ -624,6 +638,7 @@ class Battle:
             t.ch.record([x for x in ("toughness", armor) if x], p.pre_defense,
                         max(0.0, min(100.0, 50 + defense - p.pre_defense)), True,
                         states=self._states(t))
+        t.hits_taken += 1
         if t.side == ENEMY:
             self._build_stagger(t, p, crit)
         self._damage(t, dmg)
@@ -646,6 +661,8 @@ class Battle:
         if t.stagger >= t.stagger_max:
             t.stagger = t.stagger_max
             t.staggered = True
+            if t.first_stagger_hit is None:
+                t.first_stagger_hit = t.hits_taken
             self.log.append(f"{t.name} is STAGGERED!")
 
     def _apply_status(self, c: Combatant, t: Combatant, p: Profile) -> None:

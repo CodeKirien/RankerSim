@@ -145,6 +145,13 @@ libra_mana = 3.0
 intimidate_hp_below = 0.25
 boss_phase_thresholds = [0.66, 0.33]
 
+[combat.lone_wolf]
+party_size = 4
+per_empty_slot = 0.6666667  # 2/3
+level_floor = 0.25          # Lone Wolf 1 gives a quarter of the bonus
+# What the multiplier applies to. The doc lists all four.
+applies_to = ["damage", "hp", "mana", "turns"]
+
 [combat.caps]
 enabled = true
 player_max_hp = 9999
@@ -252,3 +259,47 @@ resisted_by = "resolve"
 [combat.status.taunted]
 duration = 2
 resisted_by = "resolve"
+
+# ---------------------------------------------------------------- Phase 4 ---
+# Balance simulator builds. Each stage is an "even" fighter: every attribute
+# at `attribute`, weapon/evasion skills at `skill`, gear chosen so a basic
+# hit and Defense land on the doc's targets (early ~110 / Def ~2, mid ~380 /
+# Def ~15, late ~680 / Def ~40).
+[balance]
+target_hits_low = 4.0
+target_hits_high = 6.5
+lone_wolf_target_people = 3.0
+lone_wolf_tolerance = 0.5
+# Lone Wolf worth is measured as the number of even enemies a party beats
+# half the time (a plain party of k should break even near k).
+lone_wolf_max_enemies = 9
+
+[balance.stages.early]
+attribute = 16
+skill = 16
+toughness = 10
+armor_skill = 16
+weapon_might = 1.0
+weapon_accuracy = 70.0
+weapon_crit = 5.0
+armor_rating = 0.0
+
+[balance.stages.mid]
+attribute = 170
+skill = 60
+toughness = 60
+armor_skill = 60
+weapon_might = 10.0
+weapon_accuracy = 70.0
+weapon_crit = 5.0
+armor_rating = 3.75
+
+[balance.stages.late]
+attribute = 550
+skill = 100
+toughness = 100
+armor_skill = 100
+weapon_might = 34.5
+weapon_accuracy = 70.0
+weapon_crit = 5.0
+armor_rating = 20.0

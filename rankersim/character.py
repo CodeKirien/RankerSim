@@ -56,6 +56,8 @@ class Character:
         self.down = False  # stays down until revived, even after a fight
         self.conditions: dict[str, int] = {}  # statuses that persist (poison)
         self.deaths = 0
+        # Fixed attributes instead of ones computed from skills (balance builds).
+        self.attribute_override: dict[str, float] | None = None
 
     # --- lookup ----------------------------------------------------------
     def has(self, skill_id: str) -> bool:
@@ -80,6 +82,8 @@ class Character:
 
     # --- attributes and power -------------------------------------------
     def attributes(self) -> dict[str, float]:
+        if self.attribute_override is not None:
+            return {a: float(self.attribute_override.get(a, 0.0)) for a in ATTRIBUTES}
         contributions: dict[str, list[float]] = {a: [] for a in ATTRIBUTES}
         for state in self.skills.values():
             d = self.definition(state.id)

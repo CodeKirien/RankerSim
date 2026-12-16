@@ -41,6 +41,12 @@ class CombatRules:
         caps = self.cfg["caps"]
         return min(value, caps[key]) if caps["enabled"] else value
 
+    def lone_wolf_multiplier(self, empty_slots: int, level: float) -> float:
+        """1 + (2/3 x empty slots x level factor); level factor 0.25 -> 1.0 at level 100."""
+        c = self.cfg["lone_wolf"]
+        factor = c["level_floor"] + (1 - c["level_floor"]) * min(100.0, max(0.0, level)) / 100
+        return 1 + c["per_empty_slot"] * empty_slots * factor
+
     # --- notches, weight, and cost -------------------------------------------------
     def notch_power(self, notch: int) -> float:
         return self.cfg["notches"]["power"][notch - 1]
