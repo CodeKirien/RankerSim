@@ -256,3 +256,38 @@ class Character:
                 raise ValueError(f"{choice} is not an option for {skill_id}")
             state.form = choice
         state.milestones_done.add(milestone)
+
+
+# --- saving and loading ----------------------------------------------------------------
+def character_to_dict(ch: Character) -> dict[str, Any]:
+    """Everything about a character that must survive a save. Equipment is saved
+    by item id (on-the-fly Item objects from the simulator are saved by their id)."""
+    return {
+        "name": ch.name,
+        "protagonist": ch.protagonist,
+        "skills": {s.id: {"level": s.level, "xp": s.xp, "form": s.form,
+                          "milestones_done": sorted(s.milestones_done)}
+                   for s in ch.skills.values()},
+        "items": dict(ch.items),
+        "flags": sorted(ch.flags),
+        "tag_counts": [[tag, state, n] for (tag, state), n in ch.tag_counts.items()],
+        "equipment": {slot: getattr(item, "id", item) for slot, item in ch.equipment.items()},
+        "hp": ch.hp, "mana": ch.mana, "down": ch.down,
+        "conditions": dict(ch.conditions), "deaths": ch.deaths,
+    }
+
+
+def character_from_dict(d: Mapping[str, Any], book: SkillBook | None = None) -> Character:
+    ch = Character(d["name"], book=book)
+    ch.protagonist = d.get("protagonist", False)
+    for skill_id, s in d["skills"].items():
+        ch.skills[skill_id] = SkillState(skill_id, level=s["level"], xp=s["xp"], form=s["form"],
+                                         milestones_done=set(s["milestones_done"]))
+    ch.items = Counter(d["items"])
+    ch.flags = set(d["flags"])
+    ch.tag_counts = Counter({(tag, state): n for tag, state, n in d["tag_counts"]})
+    ch.equipment = dict(d["equipment"])
+    ch.hp, ch.mana, ch.down = d["hp"], d["mana"], d["down"]
+    ch.conditions = dict(d["conditions"])
+    ch.deaths = d["deaths"]
+    return ch

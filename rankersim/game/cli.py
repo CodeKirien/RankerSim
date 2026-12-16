@@ -1,0 +1,282 @@
+"""The playable game (so far): one portal expedition with saves.
+
+    python -m rankersim            # play
+    python -m rankersim --auto     # battles fight themselves (menus still yours)
+
+All story text is placeholder.
+"""
+
+from __future__ import annotations
+
+import argparse
+import random
+from typing import Callable
+
+from ..combat.battle import party_pools
+from ..combat.cli import run_battle
+from ..combat.data import items
+from .expedition import Expedition, open_portal, portals, rest, use_item
+from .saves import SaveManager, can_save
+from .state import GATE, PORTAL, WORLD, GameState
+
+STARTING_PORTAL = "e_rank_portal"
+ROOM_NAMES = {"fight": "Fight", "treasure": "Treasure", "safe": "Safe room", "boss": "Boss"}
+
+
+class Quit(Exception):
+    """Leave the game."""
+
+
+class Game:
+    def __init__(self, saves: SaveManager | None = None, auto: bool = False,
+                 seed: int | None = None, read: Callable[[str], str] = input,
+                 write: Callable[[str], None] = print):
+        self.saves = saves or SaveManager()
+        self.auto = auto
+        self.rng = random.Random(seed)
+        self.read, self.write = read, write
+        self.state: GameState | None = None
+        self.expedition: Expedition | None = None
+
+    # --- helpers --------------------------------------------------------------------
+    def menu(self, title: str, options: list[str]) -> int:
+        """Numbered menu; returns the 0-based choice."""
+        self.write(f"\n{title}")
+        for i, o in enumerate(options, 1):
+            self.write(f"  {i}. {o}")
+        while True:
+            raw = self.read("> ").strip()
+            if raw.isdigit() and 1 <= int(raw) <= len(options):
+                return int(raw) - 1
+            self.write("Pick a number from the list.")
+
+    def party_status(self) -> None:
+        for ch in self.state.party:
+            max_hp, max_mana = party_pools(ch, len(self.state.party))
+            hp = max_hp if ch.hp is None else ch.hp
+            mana = max_mana if ch.mana is None else ch.mana
+            down = "  DOWN" if ch.down else ""
+            cond = "  " + " ".join(c.upper() for c in ch.conditions) if ch.conditions else ""
+            self.write(f"  {ch.name}: HP {round(hp)}/{round(max_hp)}  "
+                       f"MP {round(mana)}/{round(max_mana)}{down}{cond}")
+            top = sorted(ch.main_list(), key=lambda s: -s.level)[:5]
+            self.write("      " + ", ".join(f"{ch.definition(s.id).name} {s.level}"
+                                            for s in top))
+        self.write(f"  Money: {self.state.money}")
+
+    def item_menu(self) -> None:
+        usable = [i for i, n in self.state.inventory.items()
+                  if n > 0 and items()[i].slot == "consumable"]
+        others = {i: n for i, n in self.state.inventory.items()
+                  if n > 0 and items()[i].slot != "consumable"}
+        if others:
+            self.write("  Carrying: " + ", ".join(f"{items()[i].name} x{n}"
+                                                  for i, n in others.items()))
+        if not usable:
+            self.write("  No usable items.")
+            return
+        choice = self.menu("Use which item?", [f"{items()[i].name} x{self.state.inventory[i]}"
+                                               for i in usable] + ["Back"])
+        if choice == len(usable):
+            return
+        who = self.menu("On whom?", [c.name for c in self.state.party] + ["Back"])
+        if who == len(self.state.party):
+            return
+        try:
+            self.write(use_item(self.state, usable[choice], who))
+        except ValueError as e:
+            self.write(str(e))
+
+    def save_menu(self, safe_room: bool = False) -> None:
+        if not can_save(self.state, safe_room):
+            self.write("You can't save here.")
+            return
+        slots = self.saves.list_slots()
+        labels = [f"Slot {n}: " + (f"{m['label']} ({m['saved_at']})" if m else "empty")
+                  for n, m in slots]
+        choice = self.menu("Save to which slot?", labels + ["Back"])
+        if choice == len(slots):
+            return
+        self.saves.save(choice + 1, self.state, label=self.where(), safe_room=safe_room)
+        self.write("Saved.")
+
+    def load_menu(self) -> bool:
+        """Offer manual slots and arc checkpoints. Returns True if a save loaded."""
+        options = [(f"Slot {n}: {m['label']} ({m['saved_at']})", ("slot", n))
+                   for n, m in self.saves.list_slots() if m]
+        options += [(f"{m['label']} ({m['saved_at']})", ("checkpoint", arc))
+                    for arc, m in self.saves.list_checkpoints()]
+        if not options:
+            self.write("No saves yet.")
+            return False
+        choice = self.menu("Load which save?", [o[0] for o in options] + ["Back"])
+        if choice == len(options):
+            return False
+        kind, key = options[choice][1]
+        self.state = (self.saves.load(key) if kind == "slot"
+                      else self.saves.load_checkpoint(key))
+        self.expedition = (Expedition(self.state, self.rng)
+                           if self.state.location["where"] == PORTAL else None)
+        self.write("Loaded.")
+        return True
+
+    def where(self) -> str:
+        loc = self.state.location
+        if loc["where"] == PORTAL:
+            return f"{portals()[loc['portal']].name}, floor {loc['floor'] + 1}"
+        if loc["where"] == GATE:
+            return f"Gate of {portals()[loc['portal']].name}"
+        return "[Placeholder city]"
+
+    # --- screens -------------------------------------------------------------------------------
+    def run(self) -> None:
+        try:
+            while True:
+                self.title()
+        except Quit:
+            self.write("Goodbye.")
+
+    def title(self) -> None:
+        choice = self.menu("[Placeholder title]", ["New game", "Load", "Quit"])
+        if choice == 2:
+            raise Quit
+        if choice == 0:
+            self.state = GameState.new()
+            self.write("[placeholder opening]")
+            open_portal(self.state, STARTING_PORTAL, self.saves)  # arc checkpoint saved
+            self.write(f"A portal has opened: {portals()[STARTING_PORTAL].name}.")
+        elif not self.load_menu():
+            return
+        self.play()
+
+    def play(self) -> None:
+        """Loop over wherever the party is until it quits to the title."""
+        while True:
+            where = self.state.location["where"]
+            if "game_over" in self.state.flags:
+                if not self.game_over():
+                    return
+                continue
+            if where == WORLD:
+                if not self.world():
+                    return
+            elif where == GATE:
+                self.gate()
+            else:
+                self.inside()
+
+    def world(self) -> bool:
+        open_ones = [p for p in self.state.opened if not self.state.progress(p).completed]
+        options = [f"Go to {portals()[p].name}" for p in open_ones]
+        options += ["Party", "Items", "Rest (until the calendar exists)", "Save", "Load",
+                    "Quit to title"]
+        choice = self.menu(self.where(), options)
+        if choice < len(open_ones):
+            Expedition.go_to_gate(self.state, open_ones[choice])
+            return True
+        action = options[choice]
+        if action == "Party":
+            self.party_status()
+        elif action == "Items":
+            self.item_menu()
+        elif action.startswith("Rest"):
+            rest(self.state)
+            self.write("You rest. HP and Mana restored. [placeholder]")
+        elif action == "Save":
+            self.save_menu()
+        elif action == "Load":
+            self.load_menu()
+        else:
+            return False
+        return True
+
+    def gate(self) -> None:
+        portal_id = self.state.location["portal"]
+        p = portals()[portal_id]
+        cp = self.state.progress(portal_id).checkpoint
+        choice = self.menu(f"{self.where()}  [{p.rank}-rank]  {p.description}",
+                           ["Enter", "Party", "Items", "Save", "Back to the city"])
+        if choice == 0:
+            start = 0
+            if cp > 0:
+                start = self.menu("Start from which checkpoint?",
+                                  [f"Floor {f + 1}" for f in range(cp + 1)])
+            self.expedition = Expedition.enter(self.state, start, self.rng)
+            self.write(f"You step through. [placeholder] Floor {start + 1}.")
+        elif choice == 1:
+            self.party_status()
+        elif choice == 2:
+            self.item_menu()
+        elif choice == 3:
+            self.save_menu()
+        else:
+            self.state.location = {"where": WORLD}
+
+    def inside(self) -> None:
+        ex = self.expedition or Expedition(self.state, self.rng)
+        self.expedition = ex
+        room = ex.current_room
+        nxt = ex.next_room()
+        here = ROOM_NAMES[room.type] if room else "Floor entrance"
+        title = f"{self.where()}, {here}" + (f"  —  {room.text}" if room else "")
+        go = (f"Go on (floor {nxt[0] + 1})" if nxt else "Go on")
+        options = [go, "Party", "Items", "Save" + ("" if ex.in_safe_room else " (safe rooms only)"),
+                   "Leave the portal"]
+        choice = self.menu(title, options)
+        if choice == 0:
+            self.next_room(ex)
+        elif choice == 1:
+            self.party_status()
+        elif choice == 2:
+            self.item_menu()
+        elif choice == 3:
+            self.save_menu(safe_room=ex.in_safe_room)
+        else:
+            ex.leave()
+            self.expedition = None
+            self.write("You leave the portal. [placeholder]")
+
+    def next_room(self, ex: Expedition) -> None:
+        result = ex.advance()
+        if result.floor_reached is not None:
+            self.write(f"Floor {result.floor_reached + 1}. Checkpoint unlocked.")
+        room = result.room
+        self.write(f"{ROOM_NAMES[room.type]}: {room.text}")
+        if result.loot is not None:
+            self.write(f"Found: {result.loot.describe()}.")
+        if result.battle is None:
+            return
+        run_battle(result.battle, self.auto, self.rng, self.read, self.write)
+        outcome, loot = ex.finish_battle(result.battle)
+        if outcome in ("victory", "completed"):
+            self.write(f"Loot: {loot.describe()}.")
+        if outcome == "completed":
+            self.write(f"You take the core. {ex.portal.name} is complete and closes. "
+                       "[placeholder]")
+            self.expedition = None
+        elif outcome == "fled":
+            self.write("You fall back to the previous room.")
+
+    def game_over(self) -> bool:
+        """After a wipe: load a manual save or an arc checkpoint."""
+        self.write("\nGAME OVER. [placeholder]")
+        while True:
+            choice = self.menu("Load a save?", ["Load", "Quit to title"])
+            if choice == 1:
+                return False
+            if self.load_menu():
+                return True
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--auto", action="store_true", help="battles fight themselves")
+    ap.add_argument("--seed", type=int)
+    ap.add_argument("--saves", help="save folder (default ~/.rankersim/saves)")
+    a = ap.parse_args()
+    Game(SaveManager(a.saves) if a.saves else None, auto=a.auto, seed=a.seed).run()
+
+
+if __name__ == "__main__":
+    main()

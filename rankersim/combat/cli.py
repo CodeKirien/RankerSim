@@ -32,11 +32,11 @@ def auto_choice(b: Battle, opts: list[Action], rng: random.Random) -> Action:
                * b.profile(actor, o).hit_chance / max(1.0, o.target.hp))
 
 
-def play(encounter: str = "goblins", auto: bool = False, seed: int | None = None,
-         read: Callable[[str], str] = input, write: Callable[[str], None] = print) -> str:
-    rng = random.Random(seed)
-    party, inventory = sample_party()
-    b = Battle(party, ENCOUNTERS[encounter], inventory, rng=rng, ambush="roll")
+def run_battle(b: Battle, auto: bool = False, rng: random.Random | None = None,
+               read: Callable[[str], str] = input,
+               write: Callable[[str], None] = print) -> str:
+    """Drive one battle with numbered menus (or the auto policy) to its end."""
+    rng = rng or random.Random()
     shown = 0
     while True:
         actor = b.advance()
@@ -69,6 +69,14 @@ def play(encounter: str = "goblins", auto: bool = False, seed: int | None = None
             else:
                 write("Pick a number from the list.")
     return b.outcome
+
+
+def play(encounter: str = "goblins", auto: bool = False, seed: int | None = None,
+         read: Callable[[str], str] = input, write: Callable[[str], None] = print) -> str:
+    rng = random.Random(seed)
+    party, inventory = sample_party()
+    b = Battle(party, ENCOUNTERS[encounter], inventory, rng=rng, ambush="roll")
+    return run_battle(b, auto, rng, read, write)
 
 
 def main() -> None:

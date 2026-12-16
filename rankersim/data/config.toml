@@ -309,3 +309,7 @@ weapon_might = 34.5
 weapon_accuracy = 70.0
 weapon_crit = 5.0
 armor_rating = 20.0
+
+# ---------------------------------------------------------------- Phase 5 ---
+[saves]
+manual_slots = 10

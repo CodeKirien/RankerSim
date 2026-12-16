@@ -80,6 +80,26 @@ class Combatant:
         return self.hp / self.max_hp if self.max_hp else 0.0
 
 
+def lone_wolf_for(ch: Character, party_size: int, rules: CombatRules) -> float:
+    """Lone Wolf multiplier for the protagonist: scales with empty party slots
+    and its own level. It boosts combat results only, never attributes."""
+    if not (ch.protagonist and ch.has("lone_wolf")):
+        return 1.0
+    empty = max(0, rules.cfg["lone_wolf"]["party_size"] - party_size)
+    return rules.lone_wolf_multiplier(empty, ch.level("lone_wolf"))
+
+
+def party_pools(ch: Character, party_size: int,
+                rules: CombatRules | None = None) -> tuple[float, float]:
+    """(max HP, max Mana) for a party member, Lone Wolf included."""
+    r = rules or CombatRules.from_config()
+    a = ch.attributes()
+    wolf = lone_wolf_for(ch, party_size, r)
+    max_hp = r.cap(r.max_hp(a["END"]) * r.lone_wolf_part(wolf, "hp"), "player_max_hp")
+    max_mana = r.cap(r.max_mana(a["INT"], a["WIS"]) * r.lone_wolf_part(wolf, "mana"), "max_mana")
+    return max_hp, max_mana
+
+
 @dataclass(frozen=True)
 class Action:
     kind: str  # attack | move | item | libra | flee | taunt | intimidate
@@ -142,7 +162,7 @@ class Battle:
         self.outcome: str | None = None
         self.current: Combatant | None = None
         self.insight: str | None = None  # last revealed enemy move
-        self.empty_slots = max(0, self.rules.cfg["lone_wolf"]["party_size"] - len(party))
+        self.party_chars = list(party)
         self.party = [self._make(ch, PARTY) for ch in party]
         defs = [enemies()[f] if isinstance(f, str) else f for f in foes]
         self.enemies = [self._make(enemy_character(d), ENEMY, d) for d in defs]
@@ -159,15 +179,12 @@ class Battle:
     def _make(self, ch: Character, side: str, enemy: EnemyDef | None = None) -> Combatant:
         a = ch.attributes()
         r = self.rules
-        # Lone Wolf: scales with empty party slots and its own level; boosts
-        # damage, max HP, max Mana, and turn frequency (not attributes).
-        wolf = 1.0
-        if side == PARTY and ch.protagonist and ch.has("lone_wolf"):
-            wolf = r.lone_wolf_multiplier(self.empty_slots, ch.level("lone_wolf"))
-        max_hp = r.cap(r.max_hp(a["END"]) * r.lone_wolf_part(wolf, "hp"), "player_max_hp") \
-            if side == PARTY else r.max_hp(a["END"], enemy=True)
-        max_mana = r.cap(r.max_mana(a["INT"], a["WIS"]) * r.lone_wolf_part(wolf, "mana"),
-                         "max_mana")
+        party_size = len(self.party_chars)
+        wolf = lone_wolf_for(ch, party_size, r) if side == PARTY else 1.0
+        if side == PARTY:
+            max_hp, max_mana = party_pools(ch, party_size, r)
+        else:
+            max_hp, max_mana = r.max_hp(a["END"], enemy=True), r.max_mana(a["INT"], a["WIS"])
         c = Combatant(ch, side, max_hp=max_hp, hp=max_hp,
                       max_stamina=r.max_stamina(a["END"], a["STR"]), stamina=0.0,
                       max_mana=max_mana, mana=max_mana, enemy=enemy,

@@ -144,5 +144,35 @@
    "poison"
   ],
   "tier": "common"
+ },
+ {
+  "id": "goblin_fang",
+  "name": "Goblin Fang",
+  "slot": "material",
+  "tier": "common"
+ },
+ {
+  "id": "hob_iron",
+  "name": "Hobgoblin Iron",
+  "slot": "material",
+  "tier": "common"
+ },
+ {
+  "id": "shaman_charm",
+  "name": "Shaman Charm",
+  "slot": "material",
+  "tier": "rare"
+ },
+ {
+  "id": "ogre_hide",
+  "name": "Ogre Hide",
+  "slot": "material",
+  "tier": "rare"
+ },
+ {
+  "id": "portal_core_e",
+  "name": "[Placeholder] E-Rank Portal Core",
+  "slot": "core",
+  "tier": "epic"
  }
 ]
