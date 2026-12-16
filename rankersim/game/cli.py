@@ -1,4 +1,4 @@
-"""The playable game (so far): one portal expedition with saves.
+"""The playable game (so far): a town on a calendar, one portal, and saves.
 
     python -m rankersim            # play
     python -m rankersim --auto     # battles fight themselves (menus still yours)
@@ -15,7 +15,8 @@ from typing import Callable
 from ..combat.battle import party_pools
 from ..combat.cli import run_battle
 from ..combat.data import items, resolve_item
-from .expedition import Expedition, open_portal, portals, rest, use_item
+from . import clock, town
+from .expedition import Expedition, open_portal, portals, use_item
 from .saves import SaveManager, can_save
 from .state import GATE, PORTAL, WORLD, GameState
 
@@ -132,6 +133,21 @@ class Game:
             return f"Gate of {portals()[loc['portal']].name}"
         return "[Placeholder city]"
 
+    def header(self) -> str:
+        s = self.state
+        owed = f"  |  Rent owed {s.rent.owed}" if s.rent.owed else ""
+        home = "" if s.rent.housed else "  |  No home"
+        return (f"{self.where()}  —  {clock.describe(s)}  |  Money {s.money}  |  "
+                f"Rank {s.rank}{owed}{home}")
+
+    def attempt(self, fn, *args, **kw):
+        """Run a town action; show its refusal instead of crashing."""
+        try:
+            return fn(*args, **kw)
+        except ValueError as e:
+            self.write(f"Can't: {e}.")
+            return None
+
     # --- screens -------------------------------------------------------------------------------
     def run(self) -> None:
         try:
@@ -170,22 +186,44 @@ class Game:
                 self.inside()
 
     def world(self) -> bool:
-        open_ones = [p for p in self.state.opened if not self.state.progress(p).completed]
+        s = self.state
+        open_ones = [p for p in s.opened if not s.progress(p).completed]
         options = [f"Go to {portals()[p].name}" for p in open_ones]
-        options += ["Party", "Items", "Rest (until the calendar exists)", "Save", "Load",
-                    "Quit to title"]
-        choice = self.menu(self.where(), options)
+        options += ["Association", "Shop", "Work a shift (1 slot)", "Craft: Alchemy (1 slot)",
+                    "Party", "Items"]
+        if s.rent.owed:
+            options.append(f"Pay rent ({s.rent.owed})")
+        if not s.rent.housed:
+            options.append("Rent a new home")
+        options += ["Sleep", "Save", "Load", "Quit to title"]
+        choice = self.menu(self.header(), options)
         if choice < len(open_ones):
-            Expedition.go_to_gate(self.state, open_ones[choice])
+            Expedition.go_to_gate(s, open_ones[choice])
             return True
         action = options[choice]
-        if action == "Party":
+        if action == "Association":
+            self.association()
+        elif action == "Shop":
+            self.shop()
+        elif action.startswith("Work"):
+            result = self.attempt(town.work_shift, s, rng=self.rng)
+            for line in result.log if result else ():
+                self.write(line)
+        elif action.startswith("Craft"):
+            self.craft()
+        elif action == "Party":
             self.party_status()
         elif action == "Items":
             self.item_menu()
-        elif action.startswith("Rest"):
-            rest(self.state)
-            self.write("You rest. HP and Mana restored. [placeholder]")
+        elif action.startswith("Pay rent"):
+            if self.attempt(clock.pay, s):
+                self.write("Rent paid.")
+        elif action == "Rent a new home":
+            if self.attempt(clock.rent_home, s):
+                self.write("You move into a new place. [placeholder]")
+        elif action == "Sleep":
+            for line in clock.sleep(s):
+                self.write(line)
         elif action == "Save":
             self.save_menu()
         elif action == "Load":
@@ -194,19 +232,94 @@ class Game:
             return False
         return True
 
+    def association(self) -> None:
+        """Association business takes no time."""
+        s = self.state
+        self.write(town.rank_status(s))
+        if not clock.eligible(s):
+            return
+        nxt = clock.next_rank(s)
+        if self.menu(f"Take the {nxt}-rank trial? It uses today's portal entry and a slot. "
+                     "You go alone.", ["Take the trial", "Back"]) == 1:
+            return
+        b = self.attempt(town.start_trial, s, rng=self.rng)
+        if b is None:
+            return
+        self.write(town.trials()[nxt]["text"])
+        run_battle(b, self.auto, self.rng, self.read, self.write)
+        if town.finish_trial(s, b):
+            self.write(f"You pass. You are now {s.rank}-rank. [placeholder]")
+        else:
+            self.write("You fail the trial. You can try again tomorrow. [placeholder]")
+
+    def shop(self) -> None:
+        s = self.state
+        while True:
+            choice = self.menu(f"[Placeholder shop]  Money {s.money}", ["Buy", "Sell", "Back"])
+            if choice == 2:
+                return
+            if choice == 0:
+                stock = list(town.shop_stock())
+                pick = self.menu("Buy what?", [f"{items()[i].name}  {town.buy_price(i)}"
+                                               for i in stock] + ["Back"])
+                if pick == len(stock):
+                    continue
+                n = (1, 5, 10)[self.menu("How many?", ["1", "5", "10"])]
+                if self.attempt(town.buy, s, stock[pick], n):
+                    self.write(f"Bought {items()[stock[pick]].name} x{n}.")
+            else:
+                held = [i for i, n in s.inventory.items() if n > 0 and town.sell_price(i) > 0]
+                if not held:
+                    self.write("Nothing the shop will buy.")
+                    continue
+                pick = self.menu("Sell what?", [f"{items()[i].name} x{s.inventory[i]}  "
+                                                f"{town.sell_price(i)} each" for i in held]
+                                 + ["Back"])
+                if pick < len(held) and self.attempt(town.sell, s, held[pick]):
+                    self.write(f"Sold {items()[held[pick]].name}.")
+
+    def craft(self) -> None:
+        s = self.state
+        if s.inventory["alchemy_kit"] <= 0:
+            self.write("You need an Alchemy Kit (the shop sells them).")
+            return
+        who = self.menu("Who crafts? (uses one slot)", [c.name for c in s.party] + ["Back"])
+        if who == len(s.party):
+            return
+        session = self.attempt(town.CraftingSession, s, s.party[who], rng=self.rng)
+        while session is not None:
+            ready = session.available()
+            if not ready:
+                self.write("No more materials for any recipe.")
+                return
+            pick = self.menu("Brew what? (as many as you like this session)",
+                             [f"{r.name}  ({', '.join(f'{items()[i].name} x{n}' for i, n in r.inputs.items())})"
+                              for r in ready] + ["Done"])
+            if pick == len(ready):
+                return
+            self.write(session.forecast(ready[pick]).render())
+            if self.menu("Brew it?", ["Brew", "Back"]) == 1:
+                continue
+            for line in session.craft(ready[pick]).log:
+                self.write(line)
+
     def gate(self) -> None:
         portal_id = self.state.location["portal"]
         p = portals()[portal_id]
         cp = self.state.progress(portal_id).checkpoint
-        choice = self.menu(f"{self.where()}  [{p.rank}-rank]  {p.description}",
-                           ["Enter", "Party", "Items", "Save", "Back to the city"])
+        choice = self.menu(f"{self.where()}  [{p.rank}-rank]  {p.description}\n"
+                           f"{clock.describe(self.state)}",
+                           ["Enter (uses today's entry and a slot)", "Party", "Items", "Save",
+                            "Back to the city"])
         if choice == 0:
             start = 0
             if cp > 0:
                 start = self.menu("Start from which checkpoint?",
                                   [f"Floor {f + 1}" for f in range(cp + 1)])
-            self.expedition = Expedition.enter(self.state, start, self.rng)
-            self.write(f"You step through. [placeholder] Floor {start + 1}.")
+            ex = self.attempt(Expedition.enter, self.state, start, self.rng)
+            if ex is not None:
+                self.expedition = ex
+                self.write(f"You step through. [placeholder] Floor {start + 1}.")
         elif choice == 1:
             self.party_status()
         elif choice == 2:

@@ -357,3 +357,37 @@ armor_rating = 20.0
 # ---------------------------------------------------------------- Phase 5 ---
 [saves]
 manual_slots = 10
+
+# ---------------------------------------------------------------- Phase 6 ---
+# Placeholder numbers, to tune in testing.
+[calendar]
+start_date = "2026-04-06"
+slots = ["Morning", "Afternoon", "Evening", "Night"]
+# The Association authorizes portal entries (and trials) in these slots;
+# the shop and the errand job keep the same hours for now.
+association_slots = ["Morning", "Afternoon", "Evening"]
+shop_slots = ["Morning", "Afternoon", "Evening"]
+job_slots = ["Morning", "Afternoon", "Evening"]
+
+[economy]
+starting_money = 500
+# One full clear of the E-rank portal averages ~930 money: about a month's rent.
+rent = 900
+rent_day = 1
+grace_until_day = 5      # a late fee lands if rent is still unpaid after this day
+late_fee = 0.05          # of the monthly rent
+eviction_after_months = 2
+eviction_notice_days = 30
+sell_fraction = 0.5      # shops buy at half price
+
+[job.errands]
+name = "Association errands"
+base_pay = 25
+pay_per_success = 10
+# One check per skill per shift: [skill, difficulty]
+checks = [["running", 20], ["persuasion", 15]]
+
+[ranks]
+order = ["E", "D", "C", "B", "A", "S"]
+# Total attributes (all six) to be eligible for the next trial
+eligible = { D = 120, C = 300, B = 550, A = 850, S = 1200 }

@@ -15,7 +15,7 @@ from typing import Any, Callable
 from ..config import default_config
 from .state import GATE, PORTAL, WORLD, GameState
 
-SAVE_VERSION = 1
+SAVE_VERSION = 2
 
 
 def _v0_to_v1(state: dict[str, Any]) -> dict[str, Any]:
@@ -26,7 +26,19 @@ def _v0_to_v1(state: dict[str, Any]) -> dict[str, Any]:
     return state
 
 
-MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {0: _v0_to_v1}
+def _v1_to_v2(state: dict[str, Any]) -> dict[str, Any]:
+    """v1 (Phase 5) had no calendar, rank, or rent: start them fresh."""
+    state = dict(state)
+    state.setdefault("date", default_config()["calendar"]["start_date"])
+    state.setdefault("slot", 0)
+    state.setdefault("portal_today", False)
+    state.setdefault("rank", "E")
+    state.setdefault("rent", {"owed": 0, "unpaid_months": 0, "late_fee_month": None,
+                              "eviction_on": None, "housed": True})
+    return state
+
+
+MIGRATIONS: dict[int, Callable[[dict[str, Any]], dict[str, Any]]] = {0: _v0_to_v1, 1: _v1_to_v2}
 
 
 def migrate(version: int, state: dict[str, Any]) -> dict[str, Any]:

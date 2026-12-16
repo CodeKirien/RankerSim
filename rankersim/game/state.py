@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 from collections import Counter
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import Any
 
 from ..character import Character, character_from_dict, character_to_dict
 from ..combat.data import sample_party
+from ..config import default_config
 
 WORLD, GATE, PORTAL = "world", "gate", "portal"
 
@@ -16,6 +17,17 @@ WORLD, GATE, PORTAL = "world", "gate", "portal"
 class PortalProgress:
     checkpoint: int = 0  # deepest floor index you may start from
     completed: bool = False  # boss beaten and core taken; the portal closes
+
+
+@dataclass
+class RentState:
+    """Rent is charged on the 1st and paid in full or not at all."""
+
+    owed: int = 0
+    unpaid_months: int = 0  # charges not yet paid
+    late_fee_month: str | None = None  # "YYYY-MM" whose late fee was added
+    eviction_on: str | None = None  # ISO date the party must move out
+    housed: bool = True
 
 
 @dataclass
@@ -30,11 +42,20 @@ class GameState:
     # Where the party is: world, at a portal's gate, or inside one.
     location: dict[str, Any] = field(default_factory=lambda: {"where": WORLD})
     in_cutscene: bool = False  # story scenes and missions block saving
+    # Calendar: a real date and the current slot (0 Morning .. 3 Night; 4 = the
+    # day's slots are used up and only sleeping is left).
+    date: str = "2026-04-06"
+    slot: int = 0
+    portal_today: bool = False  # one portal entry (or rank trial) per day
+    rank: str = "E"
+    rent: RentState = field(default_factory=RentState)
 
     @classmethod
     def new(cls) -> "GameState":
         party, inventory = sample_party()
-        return cls(party=party, inventory=Counter(inventory))
+        cfg = default_config()
+        return cls(party=party, inventory=Counter(inventory),
+                   money=cfg["economy"]["starting_money"], date=cfg["calendar"]["start_date"])
 
     @property
     def protagonist(self) -> Character:
@@ -55,6 +76,11 @@ class GameState:
             "flags": sorted(self.flags),
             "location": dict(self.location),
             "in_cutscene": self.in_cutscene,
+            "date": self.date,
+            "slot": self.slot,
+            "portal_today": self.portal_today,
+            "rank": self.rank,
+            "rent": asdict(self.rent),
         }
 
     @classmethod
@@ -69,4 +95,9 @@ class GameState:
             flags=set(d["flags"]),
             location=dict(d["location"]),
             in_cutscene=d["in_cutscene"],
+            date=d["date"],
+            slot=d["slot"],
+            portal_today=d["portal_today"],
+            rank=d["rank"],
+            rent=RentState(**d["rent"]),
         )

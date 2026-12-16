@@ -21,8 +21,9 @@ def _load(name: str) -> Any:
 class Item:
     id: str
     name: str
-    slot: str  # weapon | armor | shield | thrown | consumable | material | core
+    slot: str  # weapon | armor | shield | thrown | consumable | material | tool | core
     tier: str = "common"
+    value: int = 0  # shop price; shops buy at a fraction (0 = can't be sold)
     skill: str | None = None  # weapon or armor skill
     style: str | None = None  # one_handed, two_handed, marksmanship, wands...
     implement: bool = False

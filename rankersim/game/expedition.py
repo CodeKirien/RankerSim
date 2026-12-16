@@ -20,6 +20,7 @@ from ..combat.battle import Battle, party_pools
 from ..combat.data import items
 from ..combat.rules import CombatRules
 from ..config import DATA_DIR
+from . import clock
 from .saves import SaveManager
 from .state import GATE, PORTAL, WORLD, GameState
 
@@ -139,6 +140,7 @@ class Expedition:
         portal_id = state.location["portal"]
         if not 0 <= start_floor <= state.progress(portal_id).checkpoint:
             raise ValueError("that floor's checkpoint is not unlocked")
+        clock.authorize_portal(state)  # one entry a day; uses the current slot
         state.location = {"where": PORTAL, "portal": portal_id, "floor": start_floor,
                           "room": -1}
         return cls(state, rng)
@@ -154,7 +156,7 @@ class Expedition:
 
     def leave(self) -> None:
         """Leave the portal, only from a safe room or where the party arrived
-        on the floor. The day's expedition is over (calendar: Layer 6)."""
+        on the floor. The day's expedition is over; the rest of the day is free."""
         if self.pending is not None:
             raise ValueError("finish the fight first")
         if not self.can_leave:
@@ -311,15 +313,3 @@ def tick_conditions(state: GameState, rooms: int = 1,
                     ch.record([f"survived_{s}"], 0, 50, True)
                     log.append(f"{ch.name}'s {s} wears off.")
     return log
-
-
-def rest(state: GameState) -> None:
-    """Temporary until the calendar (Layer 6): a night's sleep outside portals.
-    Restores HP and Mana, gets downed members back up, and cures conditions
-    such as poison."""
-    if state.location["where"] == PORTAL:
-        raise ValueError("you can't rest inside a portal")
-    for ch in state.party:
-        ch.hp = ch.mana = None  # None = full
-        ch.down = False
-        ch.conditions.clear()

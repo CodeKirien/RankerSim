@@ -139,5 +139,33 @@
   ],
   "stagger_bar": 500,
   "hp_mult": 1.0
+ },
+ {
+  "id": "d_rank_examiner",
+  "name": "[Placeholder] D-Rank Examiner",
+  "rank": "elite",
+  "profile": "brute",
+  "skills": {
+   "swords": 20,
+   "power_strike": 8,
+   "evasion": 10,
+   "toughness": 15,
+   "light_armor": 10,
+   "resolve": 10,
+   "perception": 8
+  },
+  "weapon": "iron_sword",
+  "armor": "leather_vest",
+  "concealment": 30,
+  "cunning": 20,
+  "weak": [],
+  "resist": [],
+  "immune": [],
+  "moves": {
+   "basic": 2,
+   "power_strike": 1
+  },
+  "stagger_bar": 200,
+  "hp_mult": 1.0
  }
 ]

@@ -8,7 +8,8 @@ import pytest
 from rankersim.character import character_from_dict, character_to_dict
 from rankersim.combat.battle import party_pools
 from rankersim.game.cli import Game
-from rankersim.game.expedition import (Expedition, open_portal, portals, rest, roll_loot,
+from rankersim.game.clock import sleep
+from rankersim.game.expedition import (Expedition, open_portal, portals, roll_loot,
                                        use_item)
 from rankersim.game.saves import SAVE_VERSION, SaveManager, can_save, migrate
 from rankersim.game.state import GATE, PORTAL, WORLD, GameState
@@ -29,6 +30,8 @@ def state(saves):
 
 
 def enter(state, floor=0, seed=1):
+    if state.portal_today:  # one entry a day: come back tomorrow
+        sleep(state)
     Expedition.go_to_gate(state, PORTAL_ID)
     return Expedition.enter(state, floor, random.Random(seed))
 
@@ -277,15 +280,15 @@ def test_items_heal_revive_and_cure_outside_combat(state):
         use_item(state, "antidote", 0)  # none left
 
 
-def test_rest_restores_but_not_inside_portals(state):
+def test_sleep_restores_but_not_inside_portals(state):
     state.party[0].hp, state.party[1].down = 1, True
     state.party[2].conditions["poison"] = 5
-    rest(state)
+    sleep(state)
     assert state.party[0].hp is None and not state.party[1].down
     assert not state.party[2].conditions  # sleep cures poison
     enter(state)
     with pytest.raises(ValueError):
-        rest(state)
+        sleep(state)
 
 
 # --- the playable game -------------------------------------------------------------------------
@@ -303,7 +306,7 @@ def run_script(saves, answers, seed=3):
 def test_new_game_save_and_load_from_the_title(saves):
     # New game -> gate -> save in slot 1 -> city -> title -> load slot 1 (at the gate)
     # -> city -> title -> quit
-    game, out = run_script(saves, ["1", "1", "4", "1", "5", "7", "2", "1", "5", "7", "3"])
+    game, out = run_script(saves, ["1", "1", "4", "1", "5", "11", "2", "1", "5", "11", "3"])
     assert any("A portal has opened" in line for line in out)
     assert "Loaded." in out
     assert dict(saves.list_slots())[1] is not None

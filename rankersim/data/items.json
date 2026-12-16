@@ -10,7 +10,8 @@
   "weight": 1,
   "crit": 8,
   "class": "light",
-  "tier": "common"
+  "tier": "common",
+  "value": 20
  },
  {
   "id": "iron_sword",
@@ -23,7 +24,8 @@
   "weight": 4,
   "crit": 5,
   "class": "normal",
-  "tier": "common"
+  "tier": "common",
+  "value": 120
  },
  {
   "id": "war_axe",
@@ -36,7 +38,8 @@
   "weight": 9,
   "crit": 5,
   "class": "heavy",
-  "tier": "common"
+  "tier": "common",
+  "value": 180
  },
  {
   "id": "maul",
@@ -49,7 +52,8 @@
   "weight": 10,
   "crit": 3,
   "class": "heavy",
-  "tier": "common"
+  "tier": "common",
+  "value": 200
  },
  {
   "id": "oak_wand",
@@ -63,7 +67,8 @@
   "weight": 1,
   "crit": 3,
   "class": "light",
-  "tier": "common"
+  "tier": "common",
+  "value": 100
  },
  {
   "id": "gnarled_wand",
@@ -77,7 +82,8 @@
   "weight": 1,
   "crit": 3,
   "class": "light",
-  "tier": "common"
+  "tier": "common",
+  "value": 90
  },
  {
   "id": "leather_vest",
@@ -86,7 +92,8 @@
   "skill": "light_armor",
   "rating": 4,
   "weight": 2,
-  "tier": "common"
+  "tier": "common",
+  "value": 80
  },
  {
   "id": "chain_shirt",
@@ -95,7 +102,8 @@
   "skill": "medium_armor",
   "rating": 7,
   "weight": 5,
-  "tier": "common"
+  "tier": "common",
+  "value": 200
  },
  {
   "id": "iron_plate",
@@ -104,7 +112,8 @@
   "skill": "heavy_armor",
   "rating": 11,
   "weight": 10,
-  "tier": "common"
+  "tier": "common",
+  "value": 400
  },
  {
   "id": "hide_plate",
@@ -113,28 +122,32 @@
   "skill": "heavy_armor",
   "rating": 8,
   "weight": 6,
-  "tier": "common"
+  "tier": "common",
+  "value": 250
  },
  {
   "id": "minor_potion",
   "name": "Minor Potion",
   "slot": "consumable",
   "heal": 300,
-  "tier": "common"
+  "tier": "common",
+  "value": 60
  },
  {
   "id": "ether",
   "name": "Ether",
   "slot": "consumable",
   "mana": 15,
-  "tier": "common"
+  "tier": "common",
+  "value": 80
  },
  {
   "id": "revive_tonic",
   "name": "Revive Tonic",
   "slot": "consumable",
   "revive": 0.25,
-  "tier": "rare"
+  "tier": "rare",
+  "value": 250
  },
  {
   "id": "antidote",
@@ -143,31 +156,36 @@
   "cure": [
    "poison"
   ],
-  "tier": "common"
+  "tier": "common",
+  "value": 40
  },
  {
   "id": "goblin_fang",
   "name": "Goblin Fang",
   "slot": "material",
-  "tier": "common"
+  "tier": "common",
+  "value": 15
  },
  {
   "id": "hob_iron",
   "name": "Hobgoblin Iron",
   "slot": "material",
-  "tier": "common"
+  "tier": "common",
+  "value": 40
  },
  {
   "id": "shaman_charm",
   "name": "Shaman Charm",
   "slot": "material",
-  "tier": "rare"
+  "tier": "rare",
+  "value": 50
  },
  {
   "id": "ogre_hide",
   "name": "Ogre Hide",
   "slot": "material",
-  "tier": "rare"
+  "tier": "rare",
+  "value": 150
  },
  {
   "id": "portal_core_e",
@@ -186,7 +204,8 @@
   "weight": 1,
   "crit": 8,
   "class": "light",
-  "tier": "common"
+  "tier": "common",
+  "value": 90
  },
  {
   "id": "short_bow",
@@ -199,7 +218,8 @@
   "weight": 2,
   "crit": 6,
   "class": "normal",
-  "tier": "common"
+  "tier": "common",
+  "value": 150
  },
  {
   "id": "light_crossbow",
@@ -212,7 +232,8 @@
   "weight": 5,
   "crit": 5,
   "class": "heavy",
-  "tier": "common"
+  "tier": "common",
+  "value": 260
  },
  {
   "id": "buckler",
@@ -224,7 +245,8 @@
   "weight": 2,
   "block": 15,
   "class": "light",
-  "tier": "common"
+  "tier": "common",
+  "value": 80
  },
  {
   "id": "kite_shield",
@@ -236,7 +258,8 @@
   "weight": 5,
   "block": 25,
   "class": "normal",
-  "tier": "common"
+  "tier": "common",
+  "value": 160
  },
  {
   "id": "throwing_knife",
@@ -248,7 +271,8 @@
   "crit": 8,
   "class": "light",
   "recoverable": true,
-  "tier": "common"
+  "tier": "common",
+  "value": 30
  },
  {
   "id": "throwing_axe",
@@ -260,7 +284,8 @@
   "crit": 5,
   "class": "normal",
   "recoverable": true,
-  "tier": "common"
+  "tier": "common",
+  "value": 45
  },
  {
   "id": "firebomb",
@@ -272,6 +297,21 @@
   "crit": 3,
   "class": "normal",
   "element": "fire",
+  "tier": "common",
+  "value": 50
+ },
+ {
+  "id": "herb",
+  "name": "Herb",
+  "slot": "material",
+  "value": 10,
+  "tier": "common"
+ },
+ {
+  "id": "alchemy_kit",
+  "name": "Alchemy Kit",
+  "slot": "tool",
+  "value": 200,
   "tier": "common"
  }
 ]
