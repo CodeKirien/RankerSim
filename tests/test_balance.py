@@ -27,7 +27,7 @@ def test_lone_wolf_level_factor():
 
 
 def wolf_battle(size, applies=None):
-    cfg = with_overrides({"combat.lone_wolf.applies_to": applies} if applies else None)
+    cfg = with_overrides({"combat.lone_wolf.share": applies} if applies else None)
     party = [fighter(cfg, "mid", "[Lead]", lone_wolf=100)]
     party += [fighter(cfg, "mid", f"[Ally {i}]") for i in range(1, size)]
     return Battle(party, [mirror(cfg, "mid")], rng=random.Random(1), config=cfg)
@@ -46,12 +46,15 @@ def test_lone_wolf_scales_hp_mana_damage_and_turns_by_empty_slots():
     assert solo._delay(solo.party[0], 1.0) == pytest.approx(plain._delay(base, 1.0) / 3)
 
 
-def test_lone_wolf_applies_to_is_configurable():
-    b = wolf_battle(1, applies='["hp", "mana", "turns"]')
+def test_lone_wolf_share_is_configurable():
     plain = Battle([fighter(CFG, "mid")], [mirror(CFG, "mid")], rng=random.Random(1))
     dmg = lambda x: x.profile(x.party[0], Action("attack", x.enemies[0])).damage
+    b = wolf_battle(1, applies="{ damage = 0.0, hp = 1.0, mana = 1.0, turns = 1.0 }")
     assert dmg(b) == pytest.approx(dmg(plain))  # no damage bonus
     assert b.party[0].max_hp == pytest.approx(3 * plain.party[0].max_hp)
+    half = wolf_battle(1, applies="{ damage = 0.5, hp = 1.0, mana = 1.0, turns = 0.5 }")
+    assert dmg(half) == pytest.approx(2 * dmg(plain))  # half of the x3 bonus = x2
+    assert half._delay(half.party[0], 1.0) == pytest.approx(plain._delay(plain.party[0], 1.0) / 2)
 
 
 # --- builds and overrides -----------------------------------------------------------
@@ -67,10 +70,10 @@ def test_stage_builds_match_doc_targets(stage, hit, defense, hp):
 
 
 def test_overrides_copy_and_parse():
-    cfg = with_overrides({"combat.stagger.regular": "120", "combat.lone_wolf.applies_to":
-                          '["turns"]'})
+    cfg = with_overrides({"combat.stagger.regular": "120", "combat.lone_wolf.level_floor":
+                          "0.5"})
     assert cfg["combat"]["stagger"]["regular"] == 120
-    assert cfg["combat"]["lone_wolf"]["applies_to"] == ["turns"]
+    assert cfg["combat"]["lone_wolf"]["level_floor"] == 0.5
     assert default_config()["combat"]["stagger"]["regular"] == 100  # untouched
     with pytest.raises(KeyError):
         with_overrides({"combat.nope": "1"})

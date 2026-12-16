@@ -51,7 +51,7 @@ class Combatant:
     planned: str | None = None  # next move id ("basic" or a move)
     offsets: RangeOffsets | None = None  # where truth sits in forecast ranges
     label: str = ""
-    lone_wolf: float = 1.0  # Lone Wolf multiplier (see combat.lone_wolf.applies_to)
+    lone_wolf: float = 1.0  # Lone Wolf multiplier (see combat.lone_wolf.share)
     # Counters for the balance simulator
     hits_taken: int = 0
     first_stagger_hit: int | None = None  # hits taken when first Staggered
@@ -164,11 +164,9 @@ class Battle:
         wolf = 1.0
         if side == PARTY and ch.has("lone_wolf"):
             wolf = r.lone_wolf_multiplier(self.empty_slots, ch.level("lone_wolf"))
-        applies = r.cfg["lone_wolf"]["applies_to"]
-        hp_mult = wolf if "hp" in applies else 1.0
-        max_hp = r.cap(r.max_hp(a["END"]) * hp_mult, "player_max_hp") if side == PARTY \
-            else r.max_hp(a["END"], enemy=True)
-        max_mana = r.cap(r.max_mana(a["INT"], a["WIS"]) * (wolf if "mana" in applies else 1.0),
+        max_hp = r.cap(r.max_hp(a["END"]) * r.lone_wolf_part(wolf, "hp"), "player_max_hp") \
+            if side == PARTY else r.max_hp(a["END"], enemy=True)
+        max_mana = r.cap(r.max_mana(a["INT"], a["WIS"]) * r.lone_wolf_part(wolf, "mana"),
                          "max_mana")
         c = Combatant(ch, side, max_hp=max_hp, hp=max_hp,
                       max_stamina=r.max_stamina(a["END"], a["STR"]), stamina=0.0,
@@ -227,7 +225,7 @@ class Battle:
         return r.speed(self.b(c, "DEX"), wb, ab) + bonus
 
     def _wolf(self, c: Combatant, what: str) -> float:
-        return c.lone_wolf if what in self.rules.cfg["lone_wolf"]["applies_to"] else 1.0
+        return self.rules.lone_wolf_part(c.lone_wolf, what)
 
     def _delay(self, c: Combatant, weight: float) -> float:
         return self.rules.delay(weight, self.speed(c), self._wolf(c, "turns"))

@@ -149,8 +149,9 @@ boss_phase_thresholds = [0.66, 0.33]
 party_size = 4
 per_empty_slot = 0.6666667  # 2/3
 level_floor = 0.25          # Lone Wolf 1 gives a quarter of the bonus
-# What the multiplier applies to. The doc lists all four.
-applies_to = ["damage", "hp", "mana", "turns"]
+# Share of the bonus each stat gets: stat multiplier = 1 + share x (mult - 1).
+# 1 = the full bonus (the doc applies it to all four), 0 = none.
+share = { damage = 1.0, hp = 1.0, mana = 1.0, turns = 1.0 }
 
 [combat.caps]
 enabled = true

@@ -47,6 +47,10 @@ class CombatRules:
         factor = c["level_floor"] + (1 - c["level_floor"]) * min(100.0, max(0.0, level)) / 100
         return 1 + c["per_empty_slot"] * empty_slots * factor
 
+    def lone_wolf_part(self, multiplier: float, stat: str) -> float:
+        """The share of the Lone Wolf bonus one stat (damage, hp, mana, turns) gets."""
+        return 1 + self.cfg["lone_wolf"]["share"][stat] * (multiplier - 1)
+
     # --- notches, weight, and cost -------------------------------------------------
     def notch_power(self, notch: int) -> float:
         return self.cfg["notches"]["power"][notch - 1]
