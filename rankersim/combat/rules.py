@@ -134,17 +134,53 @@ class CombatRules:
         """x10 display scale, capped per hit."""
         return self.cap(max(0.0, internal_damage) * self.cfg["display_scale"], "damage")
 
-    def crit_chance(self, weapon_crit: float, weapon_skill: float, crit_avoid: float = 0) -> float:
-        return _clamp(weapon_crit + weapon_skill * self.cfg["crit_per_weapon_level"] - crit_avoid,
-                      0.0, 100.0)
+    def crit_chance(self, weapon_crit: float, precision: float = 0, crit_avoid: float = 0,
+                    bonus: float = 0) -> float:
+        """Weapon crit + crit skills (Precision) + a move's bonus - enemy crit avoid."""
+        return _clamp(weapon_crit + precision * self.cfg["crit_per_precision_level"] + bonus
+                      - crit_avoid, 0.0, 100.0)
+
+    @staticmethod
+    def _by_level(lo: float, hi: float, level: float) -> float:
+        """Linear from `lo` at level 0 to `hi` at level 100."""
+        return lo + (hi - lo) * _clamp(level, 0, 100) / 100
+
+    # --- off hand, shields, ranged, thrown ------------------------------------------
+    def offhand_hit_penalty(self, dual_wielding: float) -> float:
+        d = self.cfg["dual_wielding"]
+        return self._by_level(d["hit_penalty_at_0"], d["hit_penalty_at_100"], dual_wielding)
+
+    def offhand_damage(self, dual_wielding: float) -> float:
+        d = self.cfg["dual_wielding"]
+        return self._by_level(d["damage_at_0"], d["damage_at_100"], dual_wielding)
+
+    def block_chance(self, shield_block: float, shields: float) -> float:
+        s = self.cfg["shields"]
+        return min(s["max_block"], shield_block + shields / s["block_per_level_divisor"])
+
+    def block_reduction(self, shields: float) -> float:
+        s = self.cfg["shields"]
+        return self._by_level(s["reduction_at_0"], s["reduction_at_100"], shields)
+
+    def first_strike(self, marksmanship: float) -> float:
+        r = self.cfg["ranged"]
+        return self._by_level(r["first_strike_at_0"], r["first_strike_at_100"], marksmanship)
+
+    def thrown_damage(self, throwing: float) -> float:
+        return 1 + throwing / self.cfg["throwing"]["damage_divisor"]
+
+    def recover_chance(self, throwing: float) -> float:
+        t = self.cfg["throwing"]
+        return min(t["recover_max"], t["recover_base"] + throwing / t["recover_divisor"])
 
     def parry_chance(self, one_handed: float) -> float:
         p = self.cfg["parry"]
         return min(p["max"], one_handed / p["per_level_divisor"])
 
     # --- stagger ---------------------------------------------------------------------
-    def stagger_bar(self, rank: str) -> float:
-        return self.cfg["stagger"][rank]
+    def stagger_bar(self, rank: str, own: float | None = None) -> float:
+        """An enemy's own bar if its data sets one, otherwise its rank's default."""
+        return own if own is not None else self.cfg["stagger"][rank]
 
     def stagger_amount(self, notch: int, skill: float, weakness: bool = False,
                        pressured: bool = False, crit: bool = False) -> float:

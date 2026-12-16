@@ -11,7 +11,7 @@ from typing import Any, Mapping
 
 from .character import Character, UseResult
 from .config import DATA_DIR
-from .forecast import Forecast, reveal_level
+from .forecast import Forecast, reveal_discount, reveal_level
 from .resolution import Outcome
 
 
@@ -52,13 +52,17 @@ def is_hidden(ch: Character, action: ActionDef, target_tier: str | None = None) 
     """??% until the reveal skill is high enough.
 
     The level comes from the action's own "reveal" entry if it sets one,
-    otherwise from the target's rarity tier (config [forecast.reveal_by_tier]).
+    otherwise from the target's rarity tier (config [forecast.reveal_by_tier]),
+    then lowered a little by INT and WIS (see forecast.reveal_discount).
     """
     if not action.reveal:
         return False
     level = action.reveal.get("level")
     if level is None:
         level = reveal_level(target_tier or "common")
+    attrs = ch.attributes()
+    bonus = ch.resolver.attribute_bonus
+    level = reveal_discount(level, bonus(attrs["INT"]), bonus(attrs["WIS"]))
     return ch.level(action.reveal["skill"]) < level
 
 

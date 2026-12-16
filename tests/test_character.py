@@ -229,7 +229,7 @@ def test_reveal_level_follows_target_tier(tier, level_needed):
 
 
 def test_action_can_override_tier_threshold():
-    ch = make(insight=9)
+    ch = make(insight=7)  # INT/WIS take up to 25% off: level 10 -> 7.5
     assert "??%" in forecast(ch, A["haggle"], 10, target_tier="common").render()
     ch.skills["insight"].level = 10
     assert "??%" not in forecast(ch, A["haggle"], 10, target_tier="mythic").render()

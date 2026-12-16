@@ -23,7 +23,9 @@
   "immune": [],
   "moves": {
    "basic": 1
-  }
+  },
+  "stagger_bar": 60,
+  "hp_mult": 0.9
  },
  {
   "id": "hobgoblin",
@@ -51,7 +53,9 @@
   "moves": {
    "basic": 2,
    "power_strike": 1
-  }
+  },
+  "stagger_bar": 220,
+  "hp_mult": 1.2
  },
  {
   "id": "goblin_shaman",
@@ -81,7 +85,9 @@
   "moves": {
    "basic": 1,
    "fireball": 2
-  }
+  },
+  "stagger_bar": 80,
+  "hp_mult": 0.8
  },
  {
   "id": "ogre",
@@ -130,6 +136,8 @@
      "crushing_blow": 1
     }
    }
-  ]
+  ],
+  "stagger_bar": 500,
+  "hp_mult": 1.0
  }
 ]

@@ -1217,5 +1217,113 @@
     "level": 1
    }
   ]
+ },
+ {
+  "id": "precision",
+  "name": "Precision",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "rare",
+  "attributes": {
+   "DEX": 1.0
+  },
+  "listens_for": [
+   "critical_hit"
+  ],
+  "unlock": [
+   {
+    "tag": "critical_hit",
+    "count": 3
+   }
+  ]
+ },
+ {
+  "id": "crossbows",
+  "name": "Crossbows",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "DEX": 0.5,
+   "INT": 0.5
+  },
+  "listens_for": [
+   "crossbows"
+  ],
+  "unlock": [
+   {
+    "item": "crossbow"
+   },
+   {
+    "tag": "crossbows",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "explosives",
+  "name": "Explosives",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "INT": 0.5,
+   "DEX": 0.5
+  },
+  "listens_for": [
+   "explosives"
+  ],
+  "unlock": [
+   {
+    "tag": "explosives",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "marksmanship",
+  "name": "Marksmanship",
+  "kind": "style",
+  "activity": "frequent",
+  "listens_for": [
+   "marksmanship"
+  ],
+  "unlock": [
+   {
+    "tag": "marksmanship",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "throwing",
+  "name": "Throwing",
+  "kind": "style",
+  "activity": "frequent",
+  "listens_for": [
+   "throwing"
+  ],
+  "unlock": [
+   {
+    "tag": "throwing",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "purify",
+  "name": "Purify",
+  "kind": "subskill",
+  "parent": "healing_magic",
+  "activity": "moderate",
+  "listens_for": [
+   "purify"
+  ],
+  "unlock": [
+   {
+    "skill": "healing_magic",
+    "level": 5
+   }
+  ]
  }
 ]

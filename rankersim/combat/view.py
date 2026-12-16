@@ -36,6 +36,14 @@ def forecast_lines(b: Battle, actor: Combatant, action: Action) -> tuple[str, li
         if p.status:
             lines.append(f"STATUS {p.status.title()} "
                          f"{format_chance(p.status_chance, u, offset=off('status'))}")
+        if p.block_chance:
+            lines.append(f"BLOCK {format_percent(p.block_chance)} (shield)")
+        if p.follow is not None:
+            f = p.follow
+            lines.append(f"+ OFF-HAND DMG {format_value(f.damage, u, off('damage'))}   "
+                         f"HIT {format_chance(f.hit_chance, u, offset=off('hit'))}")
+    elif p.kind == "cure":
+        lines.append("CURES " + ", ".join(s.title() for s in p.cures if s in t.statuses))
     elif p.kind == "heal":
         lines.append(f"HEAL {round(p.heal)}")
     elif p.kind == "revive":

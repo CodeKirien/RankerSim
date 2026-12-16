@@ -107,5 +107,30 @@
   "revive": 0.25,
   "power": 4,
   "stagger": 3
+ },
+ {
+  "id": "aimed_shot",
+  "name": "Aimed Shot",
+  "kind": "technique",
+  "style": "marksmanship",
+  "power": 4,
+  "stagger": 2,
+  "weight": "heavy",
+  "hit_bonus": 15,
+  "crit_bonus": 10
+ },
+ {
+  "id": "purify",
+  "name": "Purify",
+  "kind": "cure",
+  "subskill": "purify",
+  "school": "healing_magic",
+  "power": 1,
+  "stagger": 1,
+  "cures": [
+   "poison",
+   "bleed",
+   "burn"
+  ]
  }
 ]

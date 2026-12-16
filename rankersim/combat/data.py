@@ -21,10 +21,10 @@ def _load(name: str) -> Any:
 class Item:
     id: str
     name: str
-    slot: str  # weapon | armor | consumable
+    slot: str  # weapon | armor | shield | thrown | consumable | material | core
     tier: str = "common"
     skill: str | None = None  # weapon or armor skill
-    style: str | None = None  # one_handed, two_handed, wands...
+    style: str | None = None  # one_handed, two_handed, marksmanship, wands...
     implement: bool = False
     might: float = 0.0
     accuracy: float = 0.0
@@ -32,6 +32,9 @@ class Item:
     crit: float = 0.0
     weight_class: str = "normal"  # light | normal | heavy
     rating: float = 0.0  # armor
+    block: float = 0.0  # shields: base block chance
+    element: str | None = None  # thrown items (firebombs)
+    recoverable: bool = False  # thrown items picked up after a won fight
     heal: float = 0.0  # display HP
     mana: float = 0.0
     revive: float = 0.0  # share of max HP
@@ -44,6 +47,10 @@ class Item:
         d["cure"] = tuple(d.get("cure", ()))
         return cls(**d)
 
+    @property
+    def ranged(self) -> bool:
+        return self.style == "marksmanship"
+
 
 @dataclass(frozen=True)
 class Move:
@@ -51,10 +58,11 @@ class Move:
 
     id: str
     name: str
-    kind: str  # technique | spell | heal | revive
+    kind: str  # technique | spell | heal | revive | cure
     power: int
     stagger: int
     skill: str | None = None  # weapon/core skill behind a technique
+    style: str | None = None  # style techniques use whatever weapon of that style
     school: str | None = None  # magic school behind a spell
     subskill: str | None = None
     base: float = 0.0  # spell base
@@ -64,6 +72,9 @@ class Move:
     weight: str = "normal"
     finisher: Mapping[str, Any] = field(default_factory=dict)
     revive: float = 0.0
+    hit_bonus: float = 0.0
+    crit_bonus: float = 0.0
+    cures: tuple[str, ...] = ()
 
     @property
     def offensive(self) -> bool:
@@ -71,7 +82,7 @@ class Move:
 
     @property
     def uses_mana(self) -> bool:
-        return self.kind in ("spell", "heal", "revive")
+        return self.kind in ("spell", "heal", "revive", "cure")
 
 
 @dataclass(frozen=True)
@@ -91,6 +102,9 @@ class EnemyDef:
     moves: Mapping[str, float] = field(default_factory=dict)
     phases: tuple[Mapping[str, Any], ...] = ()
     attributes: Mapping[str, float] | None = None  # fixed stats instead of computed
+    offhand: str | None = None  # a shield or second weapon
+    stagger_bar: float | None = None  # None: the rank's default bar
+    hp_mult: float = 1.0  # on top of the HP its Endurance gives
 
     @property
     def boss(self) -> bool:
@@ -104,7 +118,7 @@ def items() -> dict[str, Item]:
 
 @lru_cache(maxsize=1)
 def moves() -> dict[str, Move]:
-    return {d["id"]: Move(**d) for d in _load("moves")}
+    return {d["id"]: Move(**{**d, "cures": tuple(d.get("cures", ()))}) for d in _load("moves")}
 
 
 @lru_cache(maxsize=1)
@@ -123,14 +137,42 @@ def resolve_item(item: "str | Item | None") -> "Item | None":
     return items()[item]
 
 
+def offhand_problem(weapon: "str | Item | None", offhand: "str | Item | None",
+                    dual_types=("daggers", "swords")) -> str | None:
+    """Why this off-hand can't go with this weapon, or None if it can.
+
+    The off-hand holds a shield or a second weapon. Both need a one-handed
+    main weapon (or none, for a shield); a second weapon must be a one-handed
+    weapon of a type that can be dual wielded."""
+    main, off = resolve_item(weapon), resolve_item(offhand)
+    if off is None:
+        return None
+    if main is not None and main.style != "one_handed" and not main.implement:
+        return f"{main.name} needs both hands"
+    if off.slot == "shield":
+        return None
+    if off.slot != "weapon":
+        return f"{off.name} can't be held in the off hand"
+    if main is None or main.implement:
+        return "dual wielding needs a weapon in each hand"
+    for w in (main, off):
+        if w.style != "one_handed" or w.skill not in dual_types:
+            return f"{w.name} can't be dual wielded"
+    return None
+
+
 def build_character(name: str, skills: Mapping[str, int], weapon: "str | Item | None" = None,
                     armor: "str | Item | None" = None, book: SkillBook | None = None,
-                    attributes: Mapping[str, float] | None = None) -> Character:
+                    attributes: Mapping[str, float] | None = None,
+                    offhand: "str | Item | None" = None) -> Character:
     """A character with the given skill levels already learned."""
+    problem = offhand_problem(weapon, offhand)
+    if problem:
+        raise ValueError(problem)
     ch = Character(name, book=book or default_skillbook())
     for skill_id, level in skills.items():
         ch.skills[skill_id] = SkillState(skill_id, level=level)
-    for slot, item in (("weapon", weapon), ("armor", armor)):
+    for slot, item in (("weapon", weapon), ("armor", armor), ("offhand", offhand)):
         if item:
             ch.equipment[slot] = item
             ch.items[item.id if isinstance(item, Item) else item] += 1
@@ -142,12 +184,13 @@ def build_character(name: str, skills: Mapping[str, int], weapon: "str | Item | 
 def enemy_character(enemy: EnemyDef) -> Character:
     """Enemies are built from the same skill system as the party."""
     return build_character(enemy.name, enemy.skills, enemy.weapon, enemy.armor,
-                           attributes=enemy.attributes)
+                           attributes=enemy.attributes, offhand=enemy.offhand)
 
 
 def sample_party() -> tuple[list[Character], dict[str, int]]:
     data = _load("party")
-    party = [build_character(m["name"], m["skills"], m.get("weapon"), m.get("armor"))
+    party = [build_character(m["name"], m["skills"], m.get("weapon"), m.get("armor"),
+                             offhand=m.get("offhand"))
              for m in data["members"]]
     party[0].protagonist = True
     return party, dict(data["inventory"])

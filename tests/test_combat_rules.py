@@ -142,4 +142,5 @@ def test_parry_chance():
 
 
 def test_crit_chance_single_value():
-    assert R.crit_chance(5, 20, crit_avoid=2) == pytest.approx(4)
+    # weapon 5 + Precision 20 x 0.1 + bonus 1 - avoid 2
+    assert R.crit_chance(5, 20, crit_avoid=2, bonus=1) == pytest.approx(6)

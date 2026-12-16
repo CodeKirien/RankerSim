@@ -190,8 +190,11 @@ def test_stagger_drains_ten_percent_per_enemy_turn():
 
 
 def test_stagger_bar_sizes():
+    """Each enemy has its own bar; the rank only gives the default."""
     b = battle(foes=[goblin(), enemies()["hobgoblin"], enemies()["ogre"]])
-    assert [e.stagger_max for e in b.enemies] == [100, 200, 400]
+    assert [e.stagger_max for e in b.enemies] == [60, 220, 500]
+    plain = replace(enemies()["hobgoblin"], stagger_bar=None)
+    assert battle(foes=[plain]).enemies[0].stagger_max == 200
 
 
 # --- Libra, bestiary, and forecast ranges --------------------------------------------------
@@ -256,11 +259,11 @@ def test_burn_ticks_for_three_turns_then_ends():
 def test_poison_persists_between_fights_until_cured():
     me = hero()
     b = battle(party=[me])
-    b.party[0].statuses["poison"] = 0
+    b.party[0].statuses["poison"] = 6
     b.enemies[0].hp = 0
     b._damage(b.enemies[0], 0)  # end the fight
     b._check_outcome()
-    assert me.conditions == {"poison": 0}
+    assert me.conditions == {"poison": 6}  # the timer carries over too
     b2 = battle(party=[me], rng=FixedRng())
     assert "poison" in b2.party[0].statuses
     b2.inventory["antidote"] = 1

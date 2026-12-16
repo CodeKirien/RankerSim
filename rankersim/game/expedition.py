@@ -18,6 +18,7 @@ from typing import Any
 
 from ..combat.battle import Battle, party_pools
 from ..combat.data import items
+from ..combat.rules import CombatRules
 from ..config import DATA_DIR
 from .saves import SaveManager
 from .state import GATE, PORTAL, WORLD, GameState
@@ -105,6 +106,7 @@ class RoomResult:
     loot: Loot | None = None
     battle: Battle | None = None  # fight and boss rooms: drive it, then call finish_battle
     floor_reached: int | None = None  # a new floor (and checkpoint) reached
+    conditions: list[str] = field(default_factory=list)  # poison ticking, wearing off
 
 
 class Expedition:
@@ -141,10 +143,22 @@ class Expedition:
                           "room": -1}
         return cls(state, rng)
 
+    @property
+    def at_floor_start(self) -> bool:
+        """Where the party arrived on this floor, before its first room."""
+        return self.room_index < 0 and self.pending is None
+
+    @property
+    def can_leave(self) -> bool:
+        return self.in_safe_room or self.at_floor_start
+
     def leave(self) -> None:
-        """Leave the portal. The day's expedition is over (calendar: Layer 6)."""
+        """Leave the portal, only from a safe room or where the party arrived
+        on the floor. The day's expedition is over (calendar: Layer 6)."""
         if self.pending is not None:
             raise ValueError("finish the fight first")
+        if not self.can_leave:
+            raise ValueError("you can only leave from a safe room or the floor's start")
         self.state.location = {"where": WORLD}
 
     # --- where we are -------------------------------------------------------------------
@@ -187,7 +201,7 @@ class Expedition:
         if nxt is None:
             raise ValueError("there are no more rooms")
         f, i, room = nxt
-        result = RoomResult(room)
+        result = RoomResult(room, conditions=tick_conditions(self.state))
         if f != self.floor:
             prog = self.state.progress(self.portal.id)
             prog.checkpoint = max(prog.checkpoint, f)
@@ -269,11 +283,43 @@ def use_item(state: GameState, item_id: str, member_index: int) -> str:
     return f"{ch.name} uses {it.name}."
 
 
+def tick_conditions(state: GameState, rooms: int = 1,
+                    rules: CombatRules | None = None) -> list[str]:
+    """Statuses that persist between fights keep running outside them: each
+    room entered counts as `room_steps` of the status's turns. Damage over
+    time still lands, but walking never takes anyone below 1 HP."""
+    r = rules or CombatRules.from_config()
+    log = []
+    for ch in state.party:
+        if ch.down:
+            continue
+        for s in list(ch.conditions):
+            st = r.status(s)
+            steps = st.get("room_steps", 1) * rooms
+            dur = ch.conditions[s]
+            if dur > 0:
+                steps = min(steps, dur)
+            if st.get("dot"):
+                max_hp, _ = party_pools(ch, len(state.party), r)
+                hp = max_hp if ch.hp is None else ch.hp
+                ch.hp = max(min(hp, 1.0), hp - st["dot"] * max_hp * steps)
+                log.append(f"{ch.name} suffers {s} ({round(hp - ch.hp)}).")
+            if dur > 0:
+                ch.conditions[s] = dur - steps
+                if ch.conditions[s] <= 0:
+                    del ch.conditions[s]
+                    ch.record([f"survived_{s}"], 0, 50, True)
+                    log.append(f"{ch.name}'s {s} wears off.")
+    return log
+
+
 def rest(state: GameState) -> None:
     """Temporary until the calendar (Layer 6): a night's sleep outside portals.
-    Restores HP and Mana and gets downed members back up."""
+    Restores HP and Mana, gets downed members back up, and cures conditions
+    such as poison."""
     if state.location["where"] == PORTAL:
         raise ValueError("you can't rest inside a portal")
     for ch in state.party:
         ch.hp = ch.mana = None  # None = full
         ch.down = False
+        ch.conditions.clear()

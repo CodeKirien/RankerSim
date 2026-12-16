@@ -51,7 +51,8 @@
     "evasion": 8,
     "toughness": 6,
     "resolve": 10,
-    "running": 6
+    "running": 6,
+    "purify": 3
    }
   },
   {
@@ -76,6 +77,8 @@
   "minor_potion": 3,
   "ether": 2,
   "revive_tonic": 1,
-  "antidote": 1
+  "antidote": 1,
+  "throwing_knife": 3,
+  "firebomb": 1
  }
 }

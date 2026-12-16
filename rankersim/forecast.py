@@ -101,6 +101,15 @@ def reveal_level(tier: str, config: Mapping[str, Any] | None = None) -> float:
     return _cfg(config)["reveal_by_tier"][tier]
 
 
+def reveal_discount(level: float, b_int: float, b_wis: float,
+                    config: Mapping[str, Any] | None = None) -> float:
+    """INT and WIS lower a reveal level a little: by (b(INT) + b(WIS)) / divisor
+    levels, capped at a share of the level itself."""
+    c = _cfg(config)
+    cut = (b_int + b_wis) / c["reveal_attribute_divisor"]
+    return level - min(cut, c["reveal_attribute_cap"] * level)
+
+
 def render_box(title: str, lines: list[str], width: int | None = None,
                config: Mapping[str, Any] | None = None) -> list[str]:
     """A terminal box `width` characters wide with the title in the top border."""

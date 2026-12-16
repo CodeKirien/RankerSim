@@ -14,7 +14,7 @@ from typing import Callable
 
 from ..combat.battle import party_pools
 from ..combat.cli import run_battle
-from ..combat.data import items
+from ..combat.data import items, resolve_item
 from .expedition import Expedition, open_portal, portals, rest, use_item
 from .saves import SaveManager, can_save
 from .state import GATE, PORTAL, WORLD, GameState
@@ -56,9 +56,13 @@ class Game:
             hp = max_hp if ch.hp is None else ch.hp
             mana = max_mana if ch.mana is None else ch.mana
             down = "  DOWN" if ch.down else ""
-            cond = "  " + " ".join(c.upper() for c in ch.conditions) if ch.conditions else ""
+            cond = "".join(f"  {c.upper()}" + (f" ({n})" if n > 0 else "")
+                           for c, n in ch.conditions.items())
             self.write(f"  {ch.name}: HP {round(hp)}/{round(max_hp)}  "
                        f"MP {round(mana)}/{round(max_mana)}{down}{cond}")
+            gear = [getattr(resolve_item(ch.equipment.get(slot)), "name", None)
+                    for slot in ("weapon", "offhand", "armor")]
+            self.write("      Gear: " + (", ".join(g for g in gear if g) or "none"))
             top = sorted(ch.main_list(), key=lambda s: -s.level)[:5]
             self.write("      " + ", ".join(f"{ch.definition(s.id).name} {s.level}"
                                             for s in top))
@@ -221,7 +225,7 @@ class Game:
         title = f"{self.where()}, {here}" + (f"  —  {room.text}" if room else "")
         go = (f"Go on (floor {nxt[0] + 1})" if nxt else "Go on")
         options = [go, "Party", "Items", "Save" + ("" if ex.in_safe_room else " (safe rooms only)"),
-                   "Leave the portal"]
+                   "Leave the portal" + ("" if ex.can_leave else " (safe rooms only)")]
         choice = self.menu(title, options)
         if choice == 0:
             self.next_room(ex)
@@ -231,6 +235,8 @@ class Game:
             self.item_menu()
         elif choice == 3:
             self.save_menu(safe_room=ex.in_safe_room)
+        elif not ex.can_leave:
+            self.write("You can only leave from a safe room or where you arrived on the floor.")
         else:
             ex.leave()
             self.expedition = None
@@ -241,6 +247,8 @@ class Game:
         if result.floor_reached is not None:
             self.write(f"Floor {result.floor_reached + 1}. Checkpoint unlocked.")
         room = result.room
+        for line in result.conditions:
+            self.write(line)
         self.write(f"{ROOM_NAMES[room.type]}: {room.text}")
         if result.loot is not None:
             self.write(f"Found: {result.loot.describe()}.")

@@ -39,6 +39,11 @@ min = 1.0
 uncertainty_base = 25.0
 uncertainty_analysis_divisor = 4.0
 box_width = 42
+# INT and WIS lower the reveal levels below a little: by (b(INT) + b(WIS)) /
+# divisor levels, never by more than `cap` of the level. Two attributes at 16
+# take 4 levels off; the cap keeps a mythic target needing 60 at the least.
+reveal_attribute_divisor = 4.0
+reveal_attribute_cap = 0.25
 
 # Suggested defaults: the relevant skill level needed before an unfamiliar
 # task shows its real odds instead of SUCCESS ??%, by the target's rarity
@@ -128,8 +133,8 @@ speed_offset = 20.0
 min_speed_divisor = 5.0
 damage_variance = 0.05
 crit_multiplier = 2.0
-# "Crit-related skills": until those exist, the weapon skill adds this per level.
-crit_per_weapon_level = 0.05
+# Crit = weapon crit + Precision level x this - enemy crit avoid.
+crit_per_precision_level = 0.1
 toughness_defense_divisor = 5.0
 resistance_skill_divisor = 5.0
 stamina_regen = 0.10
@@ -141,6 +146,10 @@ bolt_accuracy = 60.0
 # Accuracy of an unarmed (Brawling) attack, standing in for a weapon's.
 unarmed_accuracy = 65.0
 libra_mana = 3.0
+# Healing trains like an even match (challenge 1.0): XP uses the HP actually
+# restored, in damage units (display HP / display_scale), as the difficulty.
+heal_xp_raw = 50.0
+
 # Insight peeks at the next enemy move; Intimidation can rout weak enemies.
 intimidate_hp_below = 0.25
 boss_phase_thresholds = [0.66, 0.33]
@@ -164,6 +173,37 @@ enemy_max_hp = 999999
 damage = 9999
 max_stamina = 999
 max_mana = 999
+
+# Dual wielding: a free off-hand basic attack follows every melee weapon
+# action. Its penalties shrink linearly from level 0 to level 100.
+[combat.dual_wielding]
+weapon_types = ["daggers", "swords"]
+hit_penalty_at_0 = 20.0
+hit_penalty_at_100 = 0.0
+damage_at_0 = 0.5
+damage_at_100 = 0.8
+
+# Shields: block chance = shield block + Shields level / divisor, up to max.
+# A block cuts the hit's damage by `reduction` (rising with Shields level).
+[combat.shields]
+block_per_level_divisor = 4.0
+max_block = 50.0
+reduction_at_0 = 0.5
+reduction_at_100 = 0.75
+
+# Ranged weapons (Marksmanship style): can't be parried. First strike: the
+# opening turn comes sooner, by this share of the normal delay.
+[combat.ranged]
+first_strike_at_0 = 0.25
+first_strike_at_100 = 0.75
+
+# Thrown items: damage x (1 + Throwing / divisor); a recoverable item comes
+# back after a won fight with chance recover_base + Throwing / divisor.
+[combat.throwing]
+damage_divisor = 200.0
+recover_base = 0.5
+recover_divisor = 200.0
+recover_max = 0.95
 
 [combat.weights]
 light = 0.8
@@ -226,7 +266,9 @@ max = 25.0
 counter_at = 50
 
 # Status effects: dot = share of max HP per turn; duration in the target's
-# turns (0 = until cured); persists = carries between fights.
+# turns (0 = until cured); persists = carries between fights. Outside fights
+# a persisting status counts down by `room_steps` for each room entered
+# (dealing that many turns of damage, but never below 1 HP).
 [combat.status.bleed]
 dot = 0.05
 duration = 3
@@ -237,7 +279,8 @@ duration = 3
 resisted_by = "fire_resistance"
 [combat.status.poison]
 dot = 0.03
-duration = 0
+duration = 10
+room_steps = 3
 persists = true
 resisted_by = "poison_resistance"
 [combat.status.chill]

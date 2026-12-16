@@ -172,6 +172,7 @@ def test_reaching_a_floor_unlocks_its_checkpoint(state):
         if r.battle is not None:
             win(ex, r)
     assert r.floor_reached == 1 and state.progress(PORTAL_ID).checkpoint == 1
+    walk_to(ex, "safe")
     ex.leave()
     ex = enter(state, floor=1)  # cleared floors are never replayed
     assert ex.floor == 1 and ex.next_room()[:2] == (1, 0)
@@ -228,6 +229,21 @@ def test_cannot_leave_mid_fight(state):
         ex.leave()
 
 
+def test_leave_only_from_safe_rooms_or_the_floor_start(state):
+    ex = enter(state)
+    assert ex.at_floor_start and ex.can_leave
+    win(ex, ex.advance())  # now in a cleared fight room
+    assert not ex.can_leave
+    with pytest.raises(ValueError, match="safe room"):
+        ex.leave()
+    walk_to(ex, "safe")
+    ex.leave()
+    assert state.location == {"where": WORLD}
+    ex = enter(state)  # leaving from where you arrived is fine too
+    ex.leave()
+    assert state.location == {"where": WORLD}
+
+
 # --- loot ---------------------------------------------------------------------------------
 def test_loot_tables_and_fled_enemies_drop_nothing(state):
     loot = roll_loot("ogre", random.Random(1))
@@ -263,8 +279,10 @@ def test_items_heal_revive_and_cure_outside_combat(state):
 
 def test_rest_restores_but_not_inside_portals(state):
     state.party[0].hp, state.party[1].down = 1, True
+    state.party[2].conditions["poison"] = 5
     rest(state)
     assert state.party[0].hp is None and not state.party[1].down
+    assert not state.party[2].conditions  # sleep cures poison
     enter(state)
     with pytest.raises(ValueError):
         rest(state)

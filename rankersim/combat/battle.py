@@ -13,7 +13,8 @@ resolve the action, so the odds shown are the odds rolled.
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass, field
+from collections import Counter
+from dataclasses import dataclass, field, replace
 from typing import Iterable, Sequence
 
 from ..character import Character
@@ -72,6 +73,21 @@ class Combatant:
     def armor(self) -> Item | None:
         return resolve_item(self.ch.equipment.get("armor"))
 
+    @property
+    def offhand(self) -> Item | None:
+        return resolve_item(self.ch.equipment.get("offhand"))
+
+    @property
+    def shield(self) -> Item | None:
+        o = self.offhand
+        return o if o and o.slot == "shield" else None
+
+    @property
+    def second_weapon(self) -> Item | None:
+        """The off-hand weapon when dual wielding."""
+        o = self.offhand
+        return o if o and o.slot == "weapon" else None
+
     def level(self, skill: str | None) -> int:
         return self.ch.level(skill) if skill else 0
 
@@ -102,18 +118,20 @@ def party_pools(ch: Character, party_size: int,
 
 @dataclass(frozen=True)
 class Action:
-    kind: str  # attack | move | item | libra | flee | taunt | intimidate
+    kind: str  # attack | move | item | throw | bash | libra | flee | taunt | intimidate
     target: Combatant | None = None
     move: str | None = None
     item: str | None = None
 
     def label(self) -> str:
         what = {"attack": "Attack", "libra": "Libra", "flee": "Flee", "taunt": "Taunt",
-                "intimidate": "Intimidate"}.get(self.kind)
+                "intimidate": "Intimidate", "bash": "Shield Bash"}.get(self.kind)
         if self.kind == "move":
             what = moves()[self.move].name
         if self.kind == "item":
             what = items()[self.item].name
+        if self.kind == "throw":
+            what = f"Throw {items()[self.item].name}"
         return f"{what} → {self.target.name}" if self.target else what
 
 
@@ -122,7 +140,7 @@ class Profile:
     """Everything an attack, heal, or utility action will do, before rolling."""
 
     name: str
-    kind: str  # physical | spell | heal | revive | item | libra | check
+    kind: str  # physical | spell | heal | revive | cure | item | libra | check
     power: int = 3
     stagger: int = 3
     weight: float = 1.0
@@ -145,6 +163,9 @@ class Profile:
     tags: tuple[str, ...] = ()
     heal: float = 0.0
     check: Check | None = None  # for libra / flee / taunt / intimidate
+    block_chance: float = 0.0  # the target's shield
+    cures: tuple[str, ...] = ()
+    follow: "Profile | None" = None  # the off-hand attack that comes after
 
 
 class Battle:
@@ -163,12 +184,16 @@ class Battle:
         self.current: Combatant | None = None
         self.insight: str | None = None  # last revealed enemy move
         self.party_chars = list(party)
+        self.thrown: list[tuple[Combatant, str]] = []  # recoverable items thrown
+        self.recovered: Counter[str] = Counter()
         self.party = [self._make(ch, PARTY) for ch in party]
         defs = [enemies()[f] if isinstance(f, str) else f for f in foes]
         self.enemies = [self._make(enemy_character(d), ENEMY, d) for d in defs]
         self._label_enemies()
         for c in self.combatants:
             c.timer = self._delay(c, 1.0)
+            if c.weapon and c.weapon.ranged:  # first strike
+                c.timer *= 1 - self.rules.first_strike(c.level("marksmanship"))
         self.boss = any(e.enemy.boss for e in self.enemies)
         self._ambush(ambush)
         for e in self.enemies:
@@ -184,7 +209,8 @@ class Battle:
         if side == PARTY:
             max_hp, max_mana = party_pools(ch, party_size, r)
         else:
-            max_hp, max_mana = r.max_hp(a["END"], enemy=True), r.max_mana(a["INT"], a["WIS"])
+            max_hp = r.cap(r.max_hp(a["END"], enemy=True) * enemy.hp_mult, "enemy_max_hp")
+            max_mana = r.max_mana(a["INT"], a["WIS"])
         c = Combatant(ch, side, max_hp=max_hp, hp=max_hp,
                       max_stamina=r.max_stamina(a["END"], a["STR"]), stamina=0.0,
                       max_mana=max_mana, mana=max_mana, enemy=enemy,
@@ -196,7 +222,7 @@ class Battle:
             c.down = ch.down or c.hp <= 0
             c.statuses = dict(ch.conditions)
         else:
-            c.stagger_max = r.stagger_bar(enemy.rank)
+            c.stagger_max = r.stagger_bar(enemy.rank, enemy.stagger_bar)
         return c
 
     def _label_enemies(self) -> None:
@@ -235,8 +261,9 @@ class Battle:
 
     def speed(self, c: Combatant) -> float:
         r = self.rules
-        w, a = c.weapon, c.armor
-        wb = r.weapon_burden(w.weight if w else 0, self.b(c, "STR"))
+        w, a, o = c.weapon, c.armor, c.offhand
+        held = (w.weight if w else 0) + (o.weight if o else 0)
+        wb = r.weapon_burden(held, self.b(c, "STR"))
         ab = r.armor_burden(a.weight, c.level(a.skill)) if a else 0.0
         bonus = sum(r.status(s).get("speed", 0) for s in c.statuses)
         return r.speed(self.b(c, "DEX"), wb, ab) + bonus
@@ -265,8 +292,8 @@ class Battle:
     def _hit_mods(self, c: Combatant) -> float:
         return sum(self.rules.status(s).get("hit", 0) for s in c.statuses)
 
-    def _weapon_skill(self, c: Combatant) -> str:
-        w = c.weapon
+    def _weapon_skill(self, c: Combatant, weapon: Item | None = None) -> str:
+        w = weapon or c.weapon
         return w.skill if w and w.skill else "brawling"
 
     def _best_school(self, c: Combatant) -> str | None:
@@ -323,7 +350,11 @@ class Battle:
         if m.kind == "technique":
             if "fear" in c.statuses:
                 return False
-            if m.skill not in ("grappling", "brawling") and m.skill != self._weapon_skill(c):
+            if m.style:  # style techniques work with any weapon of that style
+                w = c.weapon
+                if not (w and w.style == m.style and c.ch.has(m.style)):
+                    return False
+            elif m.skill not in ("grappling", "brawling") and m.skill != self._weapon_skill(c):
                 return False
         if m.uses_mana and ("silence" in c.statuses or ("fear" in c.statuses and m.offensive)):
             return False
@@ -342,11 +373,20 @@ class Battle:
                 out += [Action("move", t, m.id) for t in allies if t.active and self.can_use(c, m)]
             elif m.kind == "revive":
                 out += [Action("move", t, m.id) for t in allies if t.down and self.can_use(c, m)]
+            elif m.kind == "cure":
+                out += [Action("move", t, m.id) for t in allies
+                        if t.active and set(m.cures) & set(t.statuses) and self.can_use(c, m)]
+        if c.shield is not None and "fear" not in c.statuses:
+            out += [Action("bash", t) for t in foes]
         if c.side == PARTY:
             if c.ch.has("libra") and c.mana >= self.rules.cfg["libra_mana"]:
                 out += [Action("libra", t) for t in foes]
             for item_id, n in self.inventory.items():
-                if n > 0:
+                if n <= 0:
+                    continue
+                if items()[item_id].slot == "thrown":
+                    out += [Action("throw", t, item=item_id) for t in foes]
+                else:
                     out += [Action("item", t, item=item_id) for t in allies
                             if self._item_useful(items()[item_id], t)]
             if c.ch.has("taunt"):
@@ -379,10 +419,22 @@ class Battle:
             if m is None and w is not None and w.implement:
                 return self._spell_profile(c, t, None)
             if m is None or m.kind == "technique":
-                return self._physical_profile(c, t, m)
+                p = self._physical_profile(c, t, m)
+                if p.melee and c.second_weapon is not None:
+                    p = replace(p, follow=self._offhand_profile(c, t))
+                return p
             if m.kind == "spell":
                 return self._spell_profile(c, t, m)
+            if m.kind == "cure":
+                return Profile(m.name, "cure", m.power, m.stagger,
+                               r.action_weight("normal", m.power, m.stagger),
+                               cost_mana=self.move_cost(c, m)[1], skill=m.school,
+                               cures=m.cures, tags=(m.school, m.subskill))
             return self._heal_profile(c, t, m)
+        if action.kind == "bash":
+            return self._physical_profile(c, t, None, weapon=c.shield, basic="shield_bash")
+        if action.kind == "throw":
+            return self._thrown_profile(c, t, items()[action.item])
         if action.kind == "item":
             return Profile(items()[action.item].name, "item", weight=r.cfg["weights"]["item"])
         if action.kind == "libra":
@@ -399,14 +451,20 @@ class Battle:
         return Profile(action.kind.title(), "check", check=chk, skill=skill,
                        hit_chance=self.resolver.assess(chk).true_chance)
 
-    def _physical_profile(self, c: Combatant, t: Combatant, m: Move | None) -> Profile:
-        r, w = self.rules, c.weapon
-        skill = (m.skill if m and m.skill in ("grappling", "brawling") else self._weapon_skill(c))
+    def _physical_profile(self, c: Combatant, t: Combatant, m: Move | None,
+                          weapon: Item | None = None, basic: str | None = None,
+                          offhand: bool = False) -> Profile:
+        """Weapon attacks and techniques. `weapon` swaps in the off-hand weapon
+        or the shield; `basic` names the basic-attack notches to use."""
+        r = self.rules
+        w = weapon or c.weapon
+        skill = (m.skill if m and m.skill in ("grappling", "brawling")
+                 else self._weapon_skill(c, w))
         if m is None:
             two = bool(w and w.style == "two_handed")
-            power, stag = r.basic_notches(w.skill if w and w.skill else "brawling", two)
+            power, stag = r.basic_notches(basic or (w.skill if w and w.skill else "brawling"), two)
             wclass = w.weight_class if w else "normal"
-            name = "Attack"
+            name = "Off-hand" if offhand else "Shield Bash" if basic == "shield_bash" else "Attack"
         else:
             power, stag = m.power, m.stagger
             wclass = m.weight if m.weight != "normal" else (w.weight_class if w else "normal")
@@ -415,19 +473,48 @@ class Battle:
         sp = self.move_cost(c, m)[0] if m else 0.0
         acc = w.accuracy if (w and w.skill == skill) else r.cfg["unarmed_accuracy"]
         might = w.might if (w and w.skill == skill) else 0.0
+        ranged = bool(w and w.skill == skill and w.ranged)
         hit = acc + c.level(skill) + self.b(c, "DEX") + self._hit_mods(c)
+        hit += m.hit_bonus if m else 0.0
+        if offhand:
+            hit -= r.offhand_hit_penalty(c.level("dual_wielding"))
         avoid = self.avoid(t)
         pre = r.physical_raw(might, c.level(skill), self.b(c, "STR"), power)
-        crit = r.crit_chance(w.crit if w else 0, c.level(skill))
+        crit = r.crit_chance(w.crit if w else 0, c.level("precision"),
+                             bonus=m.crit_bonus if m else 0.0)
         element = m.element if m else None
         dmg_internal = max(0.0, pre - self.defense(t))
+        if offhand:
+            dmg_internal *= r.offhand_damage(c.level("dual_wielding"))
+        style = w.style if w and w.skill == skill else None
+        extra = ("dual_wielding",) if offhand else ("ranged",) if ranged else ("melee",)
         return self._finish(c, t, Profile(
             name, "physical", power, stag, weight, cost_stamina=sp, hit=hit, avoid=avoid,
-            crit=crit, pre_defense=pre, element=element, melee=True, skill=skill,
+            crit=crit, pre_defense=pre, element=element, melee=not ranged, skill=skill,
             status=m.status if m else None,
-            tags=tuple(x for x in (skill, w.style if w and w.skill == skill else None,
-                                   m.subskill if m else None, "attack", "melee") if x)),
+            tags=tuple(x for x in (skill, style, m.subskill if m else None, "attack", *extra)
+                       if x)),
             dmg_internal, m)
+
+    def _offhand_profile(self, c: Combatant, t: Combatant) -> Profile:
+        """The free off-hand attack that follows a melee weapon action."""
+        return self._physical_profile(c, t, None, weapon=c.second_weapon, offhand=True)
+
+    def _thrown_profile(self, c: Combatant, t: Combatant, it: Item) -> Profile:
+        """Throwing an item: the item's weapon skill aims it, Throwing adds damage."""
+        r = self.rules
+        skill = it.skill or "throwing"
+        power, stag = r.basic_notches(skill) if skill in r.cfg["basic_attacks"] else (2, 2)
+        weight = r.action_weight(it.weight_class, power, stag)
+        hit = it.accuracy + c.level(skill) + self.b(c, "DEX") + self._hit_mods(c)
+        pre = r.physical_raw(it.might, c.level(skill), self.b(c, "STR"), power)
+        pre *= r.thrown_damage(c.level("throwing"))
+        dmg_internal = max(0.0, pre - self.defense(t))
+        return self._finish(c, t, Profile(
+            f"Thrown {it.name}", "physical", power, stag, weight, hit=hit, avoid=self.avoid(t),
+            crit=r.crit_chance(it.crit, c.level("precision")), pre_defense=pre,
+            element=it.element, skill=skill,
+            tags=(skill, "throwing", "attack", "ranged")), dmg_internal, None)
 
     def _spell_profile(self, c: Combatant, t: Combatant, m: Move | None) -> Profile:
         r, w = self.rules, c.weapon
@@ -447,7 +534,7 @@ class Battle:
         style = w.style if w and w.implement else None
         return self._finish(c, t, Profile(
             name, "spell", power, stag, weight, cost_mana=cost, hit=hit, avoid=avoid,
-            crit=r.crit_chance(w.crit if w else 0, c.level(school)), pre_defense=pre,
+            crit=r.crit_chance(w.crit if w else 0, c.level("precision")), pre_defense=pre,
             element=element, skill=school, status=m.status if m else None,
             tags=tuple(x for x in (school, style, m.subskill if m else None, "spell", element)
                        if x)),
@@ -472,9 +559,12 @@ class Battle:
         status_chance = 0.0
         if p.status:
             status_chance = self.resolver.assess(self._status_check(c, t, p)).true_chance
-        return Profile(**{**p.__dict__, "hit_raw": raw, "hit_chance": true_chance(raw),
-                          "damage": r.display(dmg), "element_mult": mult,
-                          "stagger_amount": stag, "status_chance": status_chance})
+        block = 0.0
+        if p.kind == "physical" and t.shield is not None:
+            block = r.block_chance(t.shield.block, t.level("shields"))
+        return replace(p, hit_raw=raw, hit_chance=true_chance(raw), damage=r.display(dmg),
+                       element_mult=mult, stagger_amount=stag, status_chance=status_chance,
+                       block_chance=block)
 
     def _status_check(self, c: Combatant, t: Combatant, p: Profile) -> Check:
         """Power: the source skill. Difficulty: the resisting skill + its attribute bonus."""
@@ -592,16 +682,27 @@ class Battle:
         c.stamina -= p.cost_stamina
         c.mana -= p.cost_mana
         t = action.target
+        if action.kind == "throw":
+            self.inventory[action.item] -= 1
+            if items()[action.item].recoverable:
+                self.thrown.append((c, action.item))
         if p.kind in ("physical", "spell"):
             self._attack(c, t, p)
+            if p.follow is not None and t.active and c.active and self.outcome is None:
+                self._attack(c, t, self._offhand_profile(c, t))  # re-read: t may be staggered
         elif p.kind == "heal":
+            before = t.hp
             t.hp = min(t.max_hp, t.hp + p.heal)
-            self.log.append(f"{c.name} casts {p.name}: {t.name} +{round(p.heal)} HP.")
-            self._train_auto(c, p)
+            self.log.append(f"{c.name} casts {p.name}: {t.name} +{round(t.hp - before)} HP.")
+            self._train_heal(c, p, t.hp - before)
         elif p.kind == "revive":
             self._revive(t, p.heal)
             self.log.append(f"{c.name} casts {p.name}: {t.name} is back up.")
-            self._train_auto(c, p)
+            self._train_heal(c, p, t.hp)
+        elif p.kind == "cure":
+            gone = [s for s in p.cures if t.statuses.pop(s, None) is not None]
+            self.log.append(f"{c.name} casts {p.name}: {t.name} is cured of {', '.join(gone)}.")
+            self._train_heal(c, p, 0.0)
         elif p.kind == "item":
             self._use_item(c, items()[action.item], t)
         elif p.kind == "libra":
@@ -610,9 +711,15 @@ class Battle:
             self._skill_check(c, action, p)
         return p.weight
 
-    def _train_auto(self, c: Combatant, p: Profile) -> None:
-        if c.side == PARTY:
-            c.ch.record(p.tags, c.level(p.skill), 100, True, automatic=True)
+    def _train_heal(self, c: Combatant, p: Profile, restored: float) -> None:
+        """Healing trains like an even match, scaled by the HP actually restored
+        (in damage units). Cures, which restore no HP, count as one even task
+        at the caster's own level."""
+        if c.side != PARTY:
+            return
+        r = self.rules
+        difficulty = restored / r.cfg["display_scale"] if p.kind != "cure" else c.level(p.skill)
+        c.ch.record([x for x in p.tags if x], difficulty, r.cfg["heal_xp_raw"], True)
 
     def _roll(self, raw: float) -> bool:
         """Two-roll averaging, exactly as in the resolution core."""
@@ -643,14 +750,21 @@ class Battle:
         crit = self.rng.random() * 100 < p.crit
         variance = 1 + self.rng.uniform(-1, 1) * r.cfg["damage_variance"]
         dmg = p.damage * variance * (r.cfg["crit_multiplier"] if crit else 1.0)
+        blocked = p.block_chance > 0 and self.rng.random() * 100 < p.block_chance
+        if blocked:
+            dmg *= 1 - r.block_reduction(t.level("shields"))
         dmg = r.cap(dmg, "damage")
         tag = " CRITICAL!" if crit else ""
         weak = " WEAK!" if p.element_mult > 1 else ""
-        self.log.append(f"{c.name}'s {p.name} hits {t.name} for {round(dmg)}.{tag}{weak}")
+        guard = " (blocked)" if blocked else ""
+        self.log.append(f"{c.name}'s {p.name} hits {t.name} for {round(dmg)}{guard}.{tag}{weak}")
+        if crit and c.side == PARTY:  # crits train Precision
+            c.ch.record(["critical_hit"], p.avoid, p.hit_raw, True)
         if t.side == PARTY:
             armor = t.armor.skill if t.armor else None
+            shield = "shields" if t.shield is not None else None
             defense = self.defense(t) if p.kind == "physical" else self.resistance(t, p.element)
-            t.ch.record([x for x in ("toughness", armor) if x], p.pre_defense,
+            t.ch.record([x for x in ("toughness", armor, shield) if x], p.pre_defense,
                         max(0.0, min(100.0, 50 + defense - p.pre_defense)), True,
                         states=self._states(t))
         t.hits_taken += 1
@@ -804,7 +918,7 @@ class Battle:
             m = moves()[planned]
             if self.can_use(e, m, target):
                 action = Action("move", target, planned)
-        if action.kind == "move" and moves()[planned].kind in ("heal", "revive"):
+        if action.kind == "move" and moves()[planned].kind in ("heal", "revive", "cure"):
             action = Action("attack", target)
         self._end_turn(e, self._execute(e, action))
 
@@ -821,7 +935,17 @@ class Battle:
             self._finish_battle()
 
     def _finish_battle(self) -> None:
-        """HP and Mana carry over; Stamina refills; downed members stay down."""
+        """HP and Mana carry over; Stamina refills; downed members stay down.
+        After a win, thrown weapons may be picked up again."""
+        if self.outcome == "victory":
+            for thrower, item_id in self.thrown:
+                if self.rng.random() < self.rules.recover_chance(thrower.level("throwing")):
+                    self.inventory[item_id] = self.inventory.get(item_id, 0) + 1
+                    self.recovered[item_id] += 1
+            if self.recovered:
+                self.log.append("Recovered: " + ", ".join(
+                    f"{items()[i].name} x{n}" for i, n in self.recovered.items()))
+        self.thrown = []
         for c in self.party:
             c.ch.hp, c.ch.mana, c.ch.down = c.hp, c.mana, c.down
             c.ch.conditions = {k: v for k, v in c.statuses.items()
