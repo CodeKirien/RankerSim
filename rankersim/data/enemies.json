@@ -1,0 +1,135 @@
+[
+ {
+  "id": "goblin",
+  "name": "Goblin",
+  "rank": "regular",
+  "profile": "wild",
+  "skills": {
+   "daggers": 12,
+   "evasion": 12,
+   "toughness": 8,
+   "perception": 6,
+   "running": 10,
+   "resolve": 4
+  },
+  "weapon": "rusty_dagger",
+  "armor": null,
+  "concealment": 20,
+  "cunning": 15,
+  "weak": [
+   "fire"
+  ],
+  "resist": [],
+  "immune": [],
+  "moves": {
+   "basic": 1
+  }
+ },
+ {
+  "id": "hobgoblin",
+  "name": "Hobgoblin",
+  "rank": "elite",
+  "profile": "brute",
+  "skills": {
+   "swords": 22,
+   "power_strike": 10,
+   "evasion": 10,
+   "toughness": 18,
+   "light_armor": 10,
+   "resolve": 10,
+   "perception": 8
+  },
+  "weapon": "iron_sword",
+  "armor": "leather_vest",
+  "concealment": 30,
+  "cunning": 20,
+  "weak": [
+   "light"
+  ],
+  "resist": [],
+  "immune": [],
+  "moves": {
+   "basic": 2,
+   "power_strike": 1
+  }
+ },
+ {
+  "id": "goblin_shaman",
+  "name": "Goblin Shaman",
+  "rank": "regular",
+  "profile": "hunter",
+  "skills": {
+   "fire_magic": 18,
+   "fireball": 15,
+   "evasion": 8,
+   "toughness": 6,
+   "analysis": 10,
+   "resolve": 12,
+   "perception": 10
+  },
+  "weapon": "gnarled_wand",
+  "armor": null,
+  "concealment": 25,
+  "cunning": 25,
+  "weak": [
+   "water"
+  ],
+  "resist": [
+   "fire"
+  ],
+  "immune": [],
+  "moves": {
+   "basic": 1,
+   "fireball": 2
+  }
+ },
+ {
+  "id": "ogre",
+  "name": "Ogre",
+  "rank": "boss",
+  "profile": "brute",
+  "skills": {
+   "hammers": 30,
+   "crushing_blow": 15,
+   "toughness": 35,
+   "heavy_armor": 20,
+   "evasion": 5,
+   "resolve": 30,
+   "perception": 12,
+   "hauling": 25
+  },
+  "weapon": "maul",
+  "armor": "hide_plate",
+  "concealment": 40,
+  "cunning": 25,
+  "weak": [
+   "wind"
+  ],
+  "resist": [
+   "earth"
+  ],
+  "immune": [],
+  "moves": {
+   "basic": 3,
+   "crushing_blow": 1
+  },
+  "phases": [
+   {
+    "at": 0.66,
+    "announce": "[placeholder: the boss changes phase]",
+    "moves": {
+     "basic": 1,
+     "crushing_blow": 2
+    }
+   },
+   {
+    "at": 0.33,
+    "announce": "[placeholder: the boss changes phase again]",
+    "moves": {
+     "rampage": 2,
+     "crushing_blow": 1
+    }
+   }
+  ]
+ }
+]

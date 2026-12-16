@@ -927,5 +927,295 @@
    25,
    50
   ]
+ },
+ {
+  "id": "hammers",
+  "name": "Hammers",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "STR": 1.0
+  },
+  "listens_for": [
+   "hammers"
+  ],
+  "unlock": [
+   {
+    "item": "hammer"
+   },
+   {
+    "tag": "hammers",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "medium_armor",
+  "name": "Medium Armor",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "DEX": 0.5,
+   "END": 0.5
+  },
+  "listens_for": [
+   "medium_armor"
+  ],
+  "unlock": [
+   {
+    "tag": "medium_armor",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "shields",
+  "name": "Shields",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "END": 0.5,
+   "STR": 0.5
+  },
+  "listens_for": [
+   "shields"
+  ],
+  "unlock": [
+   {
+    "item": "shield"
+   },
+   {
+    "tag": "shields",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "resolve",
+  "name": "Resolve",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "WIS": 1.0
+  },
+  "listens_for": [
+   "resolve"
+  ],
+  "unlock": [
+   {
+    "tag": "resolve",
+    "count": 5
+   }
+  ]
+ },
+ {
+  "id": "healing_magic",
+  "name": "Healing Magic",
+  "kind": "core",
+  "tier": "honed",
+  "activity": "moderate",
+  "attributes": {
+   "WIS": 1.0
+  },
+  "listens_for": [
+   "healing_magic"
+  ],
+  "unlock": [
+   {
+    "flag": "catalyst:healing"
+   }
+  ]
+ },
+ {
+  "id": "fire_resistance",
+  "name": "Fire Resistance",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "END": 1.0
+  },
+  "listens_for": [
+   "fire_resistance",
+   "survived_burn"
+  ],
+  "unlock": [
+   {
+    "tag": "survived_burn",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "cold_resistance",
+  "name": "Cold Resistance",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "END": 1.0
+  },
+  "listens_for": [
+   "cold_resistance",
+   "survived_chill"
+  ],
+  "unlock": [
+   {
+    "tag": "survived_chill",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "poison_resistance",
+  "name": "Poison Resistance",
+  "kind": "core",
+  "tier": "mundane",
+  "activity": "frequent",
+  "attributes": {
+   "END": 1.0
+  },
+  "listens_for": [
+   "poison_resistance",
+   "survived_poison"
+  ],
+  "unlock": [
+   {
+    "tag": "survived_poison",
+    "count": 1
+   }
+  ]
+ },
+ {
+  "id": "power_strike",
+  "name": "Power Strike",
+  "kind": "subskill",
+  "parent": "swords",
+  "activity": "frequent",
+  "listens_for": [
+   "power_strike"
+  ],
+  "unlock": [
+   {
+    "skill": "swords",
+    "level": 1
+   }
+  ]
+ },
+ {
+  "id": "rending_cut",
+  "name": "Rending Cut",
+  "kind": "subskill",
+  "parent": "swords",
+  "activity": "frequent",
+  "listens_for": [
+   "rending_cut"
+  ],
+  "unlock": [
+   {
+    "skill": "swords",
+    "level": 5
+   }
+  ]
+ },
+ {
+  "id": "heavy_swing",
+  "name": "Heavy Swing",
+  "kind": "subskill",
+  "parent": "axes",
+  "activity": "frequent",
+  "listens_for": [
+   "heavy_swing"
+  ],
+  "unlock": [
+   {
+    "skill": "axes",
+    "level": 1
+   }
+  ]
+ },
+ {
+  "id": "crushing_blow",
+  "name": "Crushing Blow",
+  "kind": "subskill",
+  "parent": "hammers",
+  "activity": "frequent",
+  "listens_for": [
+   "crushing_blow"
+  ],
+  "unlock": [
+   {
+    "skill": "hammers",
+    "level": 1
+   }
+  ]
+ },
+ {
+  "id": "mend",
+  "name": "Mend",
+  "kind": "subskill",
+  "parent": "healing_magic",
+  "activity": "moderate",
+  "listens_for": [
+   "mend"
+  ],
+  "unlock": [
+   {
+    "skill": "healing_magic",
+    "level": 1
+   }
+  ]
+ },
+ {
+  "id": "raise",
+  "name": "Raise",
+  "kind": "subskill",
+  "parent": "healing_magic",
+  "activity": "moderate",
+  "listens_for": [
+   "raise"
+  ],
+  "unlock": [
+   {
+    "skill": "healing_magic",
+    "level": 10
+   }
+  ]
+ },
+ {
+  "id": "throw",
+  "name": "Throw",
+  "kind": "subskill",
+  "parent": "grappling",
+  "activity": "frequent",
+  "listens_for": [
+   "throw"
+  ],
+  "unlock": [
+   {
+    "skill": "grappling",
+    "level": 1
+   }
+  ]
+ },
+ {
+  "id": "gust",
+  "name": "Gust",
+  "kind": "subskill",
+  "parent": "wind_magic",
+  "activity": "moderate",
+  "listens_for": [
+   "gust"
+  ],
+  "unlock": [
+   {
+    "skill": "wind_magic",
+    "level": 1
+   }
+  ]
  }
 ]

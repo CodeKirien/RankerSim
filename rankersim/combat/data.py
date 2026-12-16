@@ -1,0 +1,140 @@
+"""Combat data: items, moves, enemies, and the sample party (all JSON)."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass, field
+from functools import lru_cache
+from typing import Any, Mapping
+
+from ..character import Character, SkillState
+from ..config import DATA_DIR
+from ..skills import SkillBook, default_skillbook
+
+
+def _load(name: str) -> Any:
+    with open(DATA_DIR / f"{name}.json", encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+@dataclass(frozen=True)
+class Item:
+    id: str
+    name: str
+    slot: str  # weapon | armor | consumable
+    tier: str = "common"
+    skill: str | None = None  # weapon or armor skill
+    style: str | None = None  # one_handed, two_handed, wands...
+    implement: bool = False
+    might: float = 0.0
+    accuracy: float = 0.0
+    weight: float = 0.0
+    crit: float = 0.0
+    weight_class: str = "normal"  # light | normal | heavy
+    rating: float = 0.0  # armor
+    heal: float = 0.0  # display HP
+    mana: float = 0.0
+    revive: float = 0.0  # share of max HP
+    cure: tuple[str, ...] = ()
+
+    @classmethod
+    def from_dict(cls, d: Mapping[str, Any]) -> "Item":
+        d = dict(d)
+        d["weight_class"] = d.pop("class", "normal")
+        d["cure"] = tuple(d.get("cure", ()))
+        return cls(**d)
+
+
+@dataclass(frozen=True)
+class Move:
+    """A technique, spell, heal, or revive. Power and Stagger are 1-5 notches."""
+
+    id: str
+    name: str
+    kind: str  # technique | spell | heal | revive
+    power: int
+    stagger: int
+    skill: str | None = None  # weapon/core skill behind a technique
+    school: str | None = None  # magic school behind a spell
+    subskill: str | None = None
+    base: float = 0.0  # spell base
+    accuracy: float = 0.0
+    element: str | None = None
+    status: str | None = None
+    weight: str = "normal"
+    finisher: Mapping[str, Any] = field(default_factory=dict)
+    revive: float = 0.0
+
+    @property
+    def offensive(self) -> bool:
+        return self.kind in ("technique", "spell")
+
+    @property
+    def uses_mana(self) -> bool:
+        return self.kind in ("spell", "heal", "revive")
+
+
+@dataclass(frozen=True)
+class EnemyDef:
+    id: str
+    name: str
+    rank: str  # regular | elite | boss
+    profile: str  # brute | predator | hunter | wild
+    skills: Mapping[str, int]
+    weapon: str | None
+    armor: str | None
+    concealment: float
+    cunning: float
+    weak: tuple[str, ...] = ()
+    resist: tuple[str, ...] = ()
+    immune: tuple[str, ...] = ()
+    moves: Mapping[str, float] = field(default_factory=dict)
+    phases: tuple[Mapping[str, Any], ...] = ()
+
+    @property
+    def boss(self) -> bool:
+        return self.rank == "boss"
+
+
+@lru_cache(maxsize=1)
+def items() -> dict[str, Item]:
+    return {d["id"]: Item.from_dict(d) for d in _load("items")}
+
+
+@lru_cache(maxsize=1)
+def moves() -> dict[str, Move]:
+    return {d["id"]: Move(**d) for d in _load("moves")}
+
+
+@lru_cache(maxsize=1)
+def enemies() -> dict[str, EnemyDef]:
+    out = {}
+    for d in _load("enemies"):
+        d = {**d, **{k: tuple(d.get(k, ())) for k in ("weak", "resist", "immune", "phases")}}
+        out[d["id"]] = EnemyDef(**d)
+    return out
+
+
+def build_character(name: str, skills: Mapping[str, int], weapon: str | None = None,
+                    armor: str | None = None, book: SkillBook | None = None) -> Character:
+    """A character with the given skill levels already learned."""
+    ch = Character(name, book=book or default_skillbook())
+    for skill_id, level in skills.items():
+        ch.skills[skill_id] = SkillState(skill_id, level=level)
+    for slot, item_id in (("weapon", weapon), ("armor", armor)):
+        if item_id:
+            ch.equipment[slot] = item_id
+            ch.items[item_id] += 1
+    return ch
+
+
+def enemy_character(enemy: EnemyDef) -> Character:
+    """Enemies are built from the same skill system as the party."""
+    return build_character(enemy.name, enemy.skills, enemy.weapon, enemy.armor)
+
+
+def sample_party() -> tuple[list[Character], dict[str, int]]:
+    data = _load("party")
+    party = [build_character(m["name"], m["skills"], m.get("weapon"), m.get("armor"))
+             for m in data["members"]]
+    return party, dict(data["inventory"])

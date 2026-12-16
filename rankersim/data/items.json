@@ -1,0 +1,148 @@
+[
+ {
+  "id": "rusty_dagger",
+  "name": "Rusty Dagger",
+  "slot": "weapon",
+  "skill": "daggers",
+  "style": "one_handed",
+  "might": 2,
+  "accuracy": 72,
+  "weight": 1,
+  "crit": 8,
+  "class": "light",
+  "tier": "common"
+ },
+ {
+  "id": "iron_sword",
+  "name": "Iron Sword",
+  "slot": "weapon",
+  "skill": "swords",
+  "style": "one_handed",
+  "might": 3,
+  "accuracy": 70,
+  "weight": 4,
+  "crit": 5,
+  "class": "normal",
+  "tier": "common"
+ },
+ {
+  "id": "war_axe",
+  "name": "War Axe",
+  "slot": "weapon",
+  "skill": "axes",
+  "style": "two_handed",
+  "might": 5,
+  "accuracy": 64,
+  "weight": 9,
+  "crit": 5,
+  "class": "heavy",
+  "tier": "common"
+ },
+ {
+  "id": "maul",
+  "name": "Maul",
+  "slot": "weapon",
+  "skill": "hammers",
+  "style": "two_handed",
+  "might": 5,
+  "accuracy": 62,
+  "weight": 10,
+  "crit": 3,
+  "class": "heavy",
+  "tier": "common"
+ },
+ {
+  "id": "oak_wand",
+  "name": "Oak Wand",
+  "slot": "weapon",
+  "skill": null,
+  "style": "wands",
+  "implement": true,
+  "might": 0,
+  "accuracy": 0,
+  "weight": 1,
+  "crit": 3,
+  "class": "light",
+  "tier": "common"
+ },
+ {
+  "id": "gnarled_wand",
+  "name": "Gnarled Wand",
+  "slot": "weapon",
+  "skill": null,
+  "style": "wands",
+  "implement": true,
+  "might": 0,
+  "accuracy": 0,
+  "weight": 1,
+  "crit": 3,
+  "class": "light",
+  "tier": "common"
+ },
+ {
+  "id": "leather_vest",
+  "name": "Leather Vest",
+  "slot": "armor",
+  "skill": "light_armor",
+  "rating": 4,
+  "weight": 2,
+  "tier": "common"
+ },
+ {
+  "id": "chain_shirt",
+  "name": "Chain Shirt",
+  "slot": "armor",
+  "skill": "medium_armor",
+  "rating": 7,
+  "weight": 5,
+  "tier": "common"
+ },
+ {
+  "id": "iron_plate",
+  "name": "Iron Plate",
+  "slot": "armor",
+  "skill": "heavy_armor",
+  "rating": 11,
+  "weight": 10,
+  "tier": "common"
+ },
+ {
+  "id": "hide_plate",
+  "name": "Hide Plate",
+  "slot": "armor",
+  "skill": "heavy_armor",
+  "rating": 8,
+  "weight": 6,
+  "tier": "common"
+ },
+ {
+  "id": "minor_potion",
+  "name": "Minor Potion",
+  "slot": "consumable",
+  "heal": 300,
+  "tier": "common"
+ },
+ {
+  "id": "ether",
+  "name": "Ether",
+  "slot": "consumable",
+  "mana": 15,
+  "tier": "common"
+ },
+ {
+  "id": "revive_tonic",
+  "name": "Revive Tonic",
+  "slot": "consumable",
+  "revive": 0.25,
+  "tier": "rare"
+ },
+ {
+  "id": "antidote",
+  "name": "Antidote",
+  "slot": "consumable",
+  "cure": [
+   "poison"
+  ],
+  "tier": "common"
+ }
+]

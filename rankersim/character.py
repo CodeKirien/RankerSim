@@ -49,6 +49,13 @@ class Character:
         self.items: Counter[str] = Counter()
         self.flags: set[str] = set()
         self.tag_counts: Counter[tuple[str, str | None]] = Counter()
+        # Combat state that outlives a fight (Phase 3).
+        self.equipment: dict[str, str | None] = {"weapon": None, "armor": None}
+        self.hp: float | None = None  # None = full
+        self.mana: float | None = None
+        self.down = False  # stays down until revived, even after a fight
+        self.conditions: dict[str, int] = {}  # statuses that persist (poison)
+        self.deaths = 0
 
     # --- lookup ----------------------------------------------------------
     def has(self, skill_id: str) -> bool:
