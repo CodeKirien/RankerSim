@@ -1,0 +1,226 @@
+{
+ "companions": [
+  {
+   "id": "tank",
+   "name": "[Tank]",
+   "role": "tank",
+   "build": {
+    "skills": {
+     "hammers": 14,
+     "crushing_blow": 3,
+     "two_handed": 12,
+     "toughness": 18,
+     "heavy_armor": 14,
+     "evasion": 6,
+     "taunt": 10,
+     "resolve": 8,
+     "hauling": 10,
+     "running": 6
+    },
+    "weapon": "maul",
+    "armor": "iron_plate"
+   },
+   "starts_recruited": true,
+   "starts_in_party": true,
+   "ceiling": 10,
+   "traits": {},
+   "rank_text": {
+    "1": "[placeholder: bond rank 1 scene]"
+   },
+   "rank_rewards": {
+    "5": [
+     {
+      "item": "buckler",
+      "text": "[placeholder: a gift]"
+     }
+    ]
+   },
+   "hangouts": [
+    {
+     "id": "talk",
+     "text": "[placeholder: talk]",
+     "points": 4
+    },
+    {
+     "id": "liked",
+     "text": "[placeholder: something they enjoy]",
+     "points": 7
+    },
+    {
+     "id": "train",
+     "text": "[placeholder: train together]",
+     "points": 3,
+     "trains": [
+      [
+       "hammers",
+       20
+      ]
+     ]
+    },
+    {
+     "id": "night_out",
+     "text": "[placeholder: a night-only outing]",
+     "points": 6,
+     "slots": [
+      "Night"
+     ]
+    },
+    {
+     "id": "hurtful",
+     "text": "[placeholder: a hurtful choice]",
+     "points": -8,
+     "offense": true
+    }
+   ]
+  },
+  {
+   "id": "healer",
+   "name": "[Healer]",
+   "role": "healer",
+   "build": {
+    "skills": {
+     "healing_magic": 14,
+     "mend": 8,
+     "raise": 3,
+     "wands": 10,
+     "first_aid": 8,
+     "perception": 10,
+     "evasion": 8,
+     "toughness": 6,
+     "resolve": 10,
+     "running": 6,
+     "purify": 3
+    },
+    "weapon": "oak_wand",
+    "armor": "leather_vest"
+   },
+   "starts_recruited": true,
+   "starts_in_party": true,
+   "ceiling": 10,
+   "traits": {},
+   "rank_text": {
+    "1": "[placeholder: bond rank 1 scene]"
+   },
+   "rank_rewards": {
+    "2": [
+     {
+      "skill": "first_aid",
+      "to": "protagonist",
+      "text": "[placeholder: the healer teaches you first aid]"
+     }
+    ]
+   },
+   "hangouts": [
+    {
+     "id": "talk",
+     "text": "[placeholder: talk]",
+     "points": 4
+    },
+    {
+     "id": "liked",
+     "text": "[placeholder: something they enjoy]",
+     "points": 7
+    },
+    {
+     "id": "train",
+     "text": "[placeholder: train together]",
+     "points": 3,
+     "trains": [
+      [
+       "healing_magic",
+       20
+      ]
+     ]
+    },
+    {
+     "id": "night_out",
+     "text": "[placeholder: a night-only outing]",
+     "points": 6,
+     "slots": [
+      "Night"
+     ]
+    },
+    {
+     "id": "hurtful",
+     "text": "[placeholder: a hurtful choice]",
+     "points": -8,
+     "offense": true
+    }
+   ]
+  },
+  {
+   "id": "mage",
+   "name": "[Mage]",
+   "role": "striker",
+   "build": {
+    "skills": {
+     "fire_magic": 15,
+     "fireball": 8,
+     "wind_magic": 10,
+     "gust": 4,
+     "wands": 12,
+     "analysis": 14,
+     "scan": 6,
+     "evasion": 8,
+     "toughness": 5,
+     "running": 6
+    },
+    "weapon": "oak_wand",
+    "armor": "leather_vest"
+   },
+   "starts_recruited": true,
+   "starts_in_party": true,
+   "ceiling": 10,
+   "traits": {},
+   "rank_text": {
+    "1": "[placeholder: bond rank 1 scene]"
+   },
+   "rank_rewards": {
+    "3": [
+     {
+      "flag": "catalyst:fire",
+      "to": "protagonist",
+      "text": "[placeholder: the mage shows you a first spell]"
+     }
+    ]
+   },
+   "hangouts": [
+    {
+     "id": "talk",
+     "text": "[placeholder: talk]",
+     "points": 4
+    },
+    {
+     "id": "liked",
+     "text": "[placeholder: something they enjoy]",
+     "points": 7
+    },
+    {
+     "id": "train",
+     "text": "[placeholder: train together]",
+     "points": 3,
+     "trains": [
+      [
+       "fire_magic",
+       20
+      ]
+     ]
+    },
+    {
+     "id": "night_out",
+     "text": "[placeholder: a night-only outing]",
+     "points": 6,
+     "slots": [
+      "Night"
+     ]
+    },
+    {
+     "id": "hurtful",
+     "text": "[placeholder: a hurtful choice]",
+     "points": -8,
+     "offense": true
+    }
+   ]
+  }
+ ]
+}

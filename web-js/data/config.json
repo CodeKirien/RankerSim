@@ -1,0 +1,492 @@
+{
+ "resolution": {
+  "raw_base": 50.0,
+  "raw_min": 0.0,
+  "raw_max": 100.0,
+  "attribute_bonus_coefficient": 2.0,
+  "subskill_proficiency_divisor": 200.0,
+  "auto_success_can_crit": true,
+  "quality": {
+   "standard": 0.0,
+   "fine": 15.0,
+   "masterwork": 30.0
+  },
+  "crit_success": {
+   "base": 5.0,
+   "per_levels": 20.0,
+   "per_step": 1.0,
+   "max": 10.0
+  },
+  "crit_failure": {
+   "base": 20.0,
+   "per_level": 0.19,
+   "min": 1.0
+  }
+ },
+ "forecast": {
+  "uncertainty_base": 25.0,
+  "uncertainty_analysis_divisor": 4.0,
+  "box_width": 42,
+  "reveal_attribute_divisor": 4.0,
+  "reveal_attribute_cap": 0.25,
+  "reveal_by_tier": {
+   "common": 1,
+   "rare": 10,
+   "epic": 25,
+   "unique": 40,
+   "legendary": 60,
+   "mythic": 80
+  }
+ },
+ "skills": {
+  "max_level": 100,
+  "curve_coefficient": 10.0,
+  "subskill_curve_factor": 0.1,
+  "xp_coefficient": 10.0,
+  "failure_xp_factor": 0.5,
+  "parent_xp_share": 0.3,
+  "child_start_fraction": 0.25,
+  "child_weight_cap": 1.3,
+  "challenge": {
+   "at_raw_0": 3.0,
+   "at_raw_50": 1.0,
+   "at_raw_100": 0.1
+  },
+  "activity": {
+   "frequent": 1.0,
+   "moderate": 2.0,
+   "rare": 5.0
+  },
+  "rarity": {
+   "mundane": {
+    "xp": 1.0,
+    "effect": 1.0,
+    "color": "white"
+   },
+   "honed": {
+    "xp": 1.1,
+    "effect": 1.05,
+    "color": "blue"
+   },
+   "gift": {
+    "xp": 1.25,
+    "effect": 1.1,
+    "color": "purple"
+   },
+   "art": {
+    "xp": 1.5,
+    "effect": 1.2,
+    "color": "gold"
+   },
+   "secret": {
+    "xp": 2.0,
+    "effect": 1.35,
+    "color": "orange"
+   },
+   "divine": {
+    "xp": 3.0,
+    "effect": 1.5,
+    "color": "red"
+   }
+  }
+ },
+ "attributes": {
+  "falloff": [
+   1.0,
+   0.9,
+   0.8,
+   0.7,
+   0.6,
+   0.5,
+   0.4,
+   0.3,
+   0.2,
+   0.1
+  ],
+  "tail": 0.1
+ },
+ "combat": {
+  "display_scale": 10,
+  "hp_base": 100.0,
+  "hp_per_sqrt_end": 140.0,
+  "stamina_base": 10.0,
+  "stamina_per_sqrt": 5.0,
+  "mana_base": 10.0,
+  "mana_per_sqrt": 5.0,
+  "delay_scale": 100.0,
+  "speed_offset": 20.0,
+  "min_speed_divisor": 5.0,
+  "damage_variance": 0.05,
+  "crit_multiplier": 2.0,
+  "crit_per_precision_level": 0.1,
+  "toughness_defense_divisor": 5.0,
+  "resistance_skill_divisor": 5.0,
+  "stamina_regen": 0.1,
+  "two_handed_stagger_bonus": 1,
+  "staggered_damage": 1.5,
+  "bolt_base": 2.0,
+  "bolt_accuracy": 60.0,
+  "unarmed_accuracy": 65.0,
+  "scan_mana": 3.0,
+  "scan_reveal": {
+   "stats": 1,
+   "affinities": 5,
+   "moves": 10,
+   "drops": 15
+  },
+  "heal_xp_raw": 50.0,
+  "intimidate_hp_below": 0.25,
+  "boss_phase_thresholds": [
+   0.66,
+   0.33
+  ],
+  "lone_wolf": {
+   "party_size": 4,
+   "per_empty_slot": 0.6666667,
+   "level_floor": 0.25,
+   "share": {
+    "damage": 0.45,
+    "hp": 1.0,
+    "mana": 1.0,
+    "turns": 0.45
+   }
+  },
+  "caps": {
+   "enabled": true,
+   "player_max_hp": 9999,
+   "enemy_max_hp": 999999,
+   "damage": 9999,
+   "max_stamina": 999,
+   "max_mana": 999
+  },
+  "dual_wielding": {
+   "weapon_types": [
+    "daggers",
+    "swords"
+   ],
+   "hit_penalty_at_0": 25.0,
+   "hit_penalty_at_100": 5.0,
+   "damage_at_0": 0.3,
+   "damage_at_100": 0.5
+  },
+  "shields": {
+   "block_per_level_divisor": 4.0,
+   "max_block": 35.0,
+   "reduction_at_0": 0.35,
+   "reduction_at_100": 0.6
+  },
+  "ranged": {
+   "first_strike_at_0": 0.25,
+   "first_strike_at_100": 0.75
+  },
+  "throwing": {
+   "damage_divisor": 200.0,
+   "recover_base": 0.5,
+   "recover_divisor": 200.0,
+   "recover_max": 0.95
+  },
+  "weights": {
+   "light": 0.8,
+   "normal": 1.0,
+   "heavy": 1.3,
+   "big": 1.5,
+   "per_notch_above_budget": 0.1,
+   "item": 1.0
+  },
+  "notches": {
+   "budget": 6,
+   "power": [
+    0.6,
+    0.8,
+    1.0,
+    1.25,
+    1.5
+   ],
+   "stagger": [
+    5,
+    10,
+    15,
+    20,
+    30
+   ]
+  },
+  "costs": {
+   "technique_base": 10.0,
+   "technique_per_notch_above": 6.0,
+   "technique_per_notch_below": 2.0,
+   "technique_min": 4.0,
+   "spell_base": 9.0,
+   "spell_per_notch_above": 5.0,
+   "spell_per_notch_below": 1.5,
+   "spell_min": 3.0,
+   "max_proficiency_discount": 0.5
+  },
+  "basic_attacks": {
+   "brawling": [
+    2,
+    3
+   ],
+   "daggers": [
+    2,
+    1
+   ],
+   "swords": [
+    3,
+    2
+   ],
+   "axes": [
+    4,
+    3
+   ],
+   "hammers": [
+    3,
+    4
+   ],
+   "polearms": [
+    3,
+    3
+   ],
+   "bows": [
+    3,
+    2
+   ],
+   "crossbows": [
+    4,
+    2
+   ],
+   "explosives": [
+    4,
+    4
+   ],
+   "shield_bash": [
+    1,
+    4
+   ],
+   "implement_bolt": [
+    2,
+    1
+   ]
+  },
+  "stagger": {
+   "regular": 100,
+   "elite": 200,
+   "boss": 400,
+   "skill_divisor": 200.0,
+   "weakness": 2.0,
+   "pressured": 1.3,
+   "crit": 1.5,
+   "drain": 0.1,
+   "growth": 1.25
+  },
+  "elements": {
+   "weak": 1.5,
+   "resist": 0.5,
+   "immune": 0.0,
+   "opposites": {
+    "fire": "water",
+    "water": "fire",
+    "earth": "wind",
+    "wind": "earth",
+    "light": "dark",
+    "dark": "light"
+   }
+  },
+  "parry": {
+   "per_level_divisor": 4.0,
+   "max": 25.0,
+   "counter_at": 50
+  },
+  "status": {
+   "bleed": {
+    "dot": 0.05,
+    "duration": 3,
+    "resisted_by": "toughness"
+   },
+   "burn": {
+    "dot": 0.05,
+    "duration": 3,
+    "resisted_by": "fire_resistance"
+   },
+   "poison": {
+    "dot": 0.03,
+    "duration": 10,
+    "room_steps": 3,
+    "persists": true,
+    "resisted_by": "poison_resistance"
+   },
+   "chill": {
+    "speed": -10,
+    "duration": 2,
+    "resisted_by": "cold_resistance"
+   },
+   "stun": {
+    "lose_turn": true,
+    "duration": 1,
+    "resisted_by": "toughness"
+   },
+   "fear": {
+    "hit": -20,
+    "no_skills": true,
+    "duration": 2,
+    "resisted_by": "resolve"
+   },
+   "blind": {
+    "hit": -30,
+    "duration": 2,
+    "resisted_by": "perception"
+   },
+   "silence": {
+    "no_spells": true,
+    "duration": 2,
+    "resisted_by": "resolve"
+   },
+   "taunted": {
+    "duration": 2,
+    "resisted_by": "resolve"
+   }
+  }
+ },
+ "balance": {
+  "target_hits_low": 4.0,
+  "target_hits_high": 6.5,
+  "lone_wolf_target_people": 3.4,
+  "lone_wolf_tolerance": 0.4,
+  "lone_wolf_max_enemies": 9,
+  "stages": {
+   "early": {
+    "attribute": 16,
+    "skill": 16,
+    "toughness": 10,
+    "armor_skill": 16,
+    "weapon_might": 1.0,
+    "weapon_accuracy": 70.0,
+    "weapon_crit": 5.0,
+    "armor_rating": 0.0
+   },
+   "mid": {
+    "attribute": 170,
+    "skill": 60,
+    "toughness": 60,
+    "armor_skill": 60,
+    "weapon_might": 10.0,
+    "weapon_accuracy": 70.0,
+    "weapon_crit": 5.0,
+    "armor_rating": 3.75
+   },
+   "late": {
+    "attribute": 550,
+    "skill": 100,
+    "toughness": 100,
+    "armor_skill": 100,
+    "weapon_might": 34.5,
+    "weapon_accuracy": 70.0,
+    "weapon_crit": 5.0,
+    "armor_rating": 20.0
+   }
+  }
+ },
+ "saves": {
+  "manual_slots": 10
+ },
+ "calendar": {
+  "start_date": "2026-04-06",
+  "slots": [
+   "Morning",
+   "Afternoon",
+   "Evening",
+   "Night"
+  ],
+  "association_slots": [
+   "Morning",
+   "Afternoon",
+   "Evening"
+  ],
+  "shop_slots": [
+   "Morning",
+   "Afternoon",
+   "Evening"
+  ],
+  "job_slots": [
+   "Morning",
+   "Afternoon",
+   "Evening"
+  ]
+ },
+ "economy": {
+  "starting_money": 500,
+  "rent": 900,
+  "rent_day": 1,
+  "grace_until_day": 5,
+  "late_fee": 0.05,
+  "eviction_after_months": 2,
+  "eviction_notice_days": 30,
+  "sell_fraction": 0.5
+ },
+ "job": {
+  "errands": {
+   "name": "Association errands",
+   "base_pay": 25,
+   "pay_per_success": 10,
+   "checks": [
+    [
+     "running",
+     20
+    ],
+    [
+     "persuasion",
+     15
+    ]
+   ]
+  }
+ },
+ "ranks": {
+  "order": [
+   "E",
+   "D",
+   "C",
+   "B",
+   "A",
+   "S"
+  ],
+  "eligible": {
+   "D": 120,
+   "C": 300,
+   "B": 550,
+   "A": 850,
+   "S": 1200
+  }
+ },
+ "party": {
+  "max_size": 4
+ },
+ "bonds": {
+  "max_rank": 10,
+  "rank_points": [
+   0,
+   10,
+   25,
+   45,
+   70,
+   100,
+   135,
+   175,
+   220,
+   270
+  ],
+  "offense_ceiling_drop": 1,
+  "min_ceiling": 1
+ },
+ "base": {
+  "level_points": [
+   0,
+   20,
+   50,
+   100,
+   170
+  ],
+  "growth_per_fight": 3,
+  "growth_per_gather": 1,
+  "cap_per_level": 1,
+  "regrow_per_level": 0.25
+ }
+}

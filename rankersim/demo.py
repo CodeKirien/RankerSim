@@ -1,4 +1,8 @@
-"""Phase 1 demo: forecasts and honest odds.  Run: python -m rankersim.demo"""
+"""Demos for each finished layer.
+
+    python -m rankersim.demo            # Layer 1: forecasts and honest odds
+    python -m rankersim.demo skills     # Layer 2: unlocks, XP, attributes
+"""
 
 import random
 
@@ -32,5 +36,35 @@ def main(trials: int = 100_000, seed: int = 1) -> None:
     print(f"  botch    {a.botch_chance:.4f}%  vs {pct(sum(o.botch for o in outs))}")
 
 
+def skills_demo(seed: int = 1) -> None:
+    from .actions import default_actions, forecast, perform
+    from .character import Character
+
+    rng, acts, ch = random.Random(seed), default_actions(), Character()
+
+    def show(use):
+        for s in use.unlocked:
+            print(f"  ** unlocked {ch.definition(s).name}")
+        for s, old, new in use.level_ups:
+            print(f"  {ch.definition(s).name} {old} -> {new}")
+        for s, m, opts in use.evolutions:
+            print(f"  {ch.definition(s).name} can evolve at {m}: {', '.join(opts)}")
+
+    print("Forage x30 at difficulty 10:")
+    for _ in range(30):
+        show(perform(ch, acts["forage"], 10, rng=rng)[1])
+    ch.give_item("lockpicks")
+    print("Got lockpicks. First look at a lock:")
+    print(forecast(ch, acts["pick_lock"], 15, "[placeholder chest]").render())
+    for _ in range(10):
+        show(perform(ch, acts["pick_lock"], 15, rng=rng)[1])
+    ch.give_item("sword")
+    print("Got a sword. Strike x60 at difficulty 20:")
+    for _ in range(60):
+        show(perform(ch, acts["sword_strike"], 20, rng=rng)[1])
+    print("Attributes:", {k: round(v, 1) for k, v in ch.attributes().items()})
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    skills_demo() if sys.argv[1:] == ["skills"] else main()

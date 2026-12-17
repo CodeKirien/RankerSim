@@ -1,0 +1,94 @@
+{
+ "goblin": {
+  "money": [
+   20,
+   40
+  ],
+  "drops": [
+   {
+    "item": "goblin_fang",
+    "chance": 0.5
+   },
+   {
+    "item": "minor_potion",
+    "chance": 0.1
+   }
+  ]
+ },
+ "goblin_shaman": {
+  "money": [
+   30,
+   50
+  ],
+  "drops": [
+   {
+    "item": "shaman_charm",
+    "chance": 0.3
+   },
+   {
+    "item": "ether",
+    "chance": 0.2
+   }
+  ]
+ },
+ "hobgoblin": {
+  "money": [
+   50,
+   80
+  ],
+  "drops": [
+   {
+    "item": "hob_iron",
+    "chance": 0.6
+   },
+   {
+    "item": "minor_potion",
+    "chance": 0.2
+   }
+  ]
+ },
+ "ogre": {
+  "money": [
+   300,
+   400
+  ],
+  "drops": [
+   {
+    "item": "ogre_hide",
+    "chance": 1.0,
+    "count": [
+     1,
+     2
+    ]
+   },
+   {
+    "item": "revive_tonic",
+    "chance": 0.5
+   }
+  ]
+ },
+ "chest_e": {
+  "money": [
+   50,
+   100
+  ],
+  "drops": [
+   {
+    "item": "minor_potion",
+    "chance": 1.0,
+    "count": [
+     1,
+     2
+    ]
+   },
+   {
+    "item": "ether",
+    "chance": 0.5
+   },
+   {
+    "item": "revive_tonic",
+    "chance": 0.15
+   }
+  ]
+ }
+}

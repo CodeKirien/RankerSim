@@ -1,0 +1,7 @@
+{
+  "name": "rankersim",
+  "private": true,
+  "type": "module",
+  "description": "RankerSim, the browser version. No dependencies; open index.html through any static web server.",
+  "scripts": { "test": "node --test tests/" }
+}

@@ -39,3 +39,383 @@ min = 1.0
 uncertainty_base = 25.0
 uncertainty_analysis_divisor = 4.0
 box_width = 42
+# INT and WIS lower the reveal levels below a little: by (b(INT) + b(WIS)) /
+# divisor levels, never by more than `cap` of the level. Two attributes at 16
+# take 4 levels off; the cap keeps a mythic target needing 60 at the least.
+reveal_attribute_divisor = 4.0
+reveal_attribute_cap = 0.25
+
+# Suggested defaults: the relevant skill level needed before an unfamiliar
+# task shows its real odds instead of SUCCESS ??%, by the target's rarity
+# tier (item names; skills share the same six tiers and colors). An action's
+# own "reveal" entry overrides these.
+[forecast.reveal_by_tier]
+common = 1
+rare = 10
+epic = 25
+unique = 40
+legendary = 60
+mythic = 80
+
+# ---------------------------------------------------------------- Phase 2 ---
+[skills]
+max_level = 100
+# XP to next level = curve_coefficient * level^2 (x rarity, x subskill factor)
+curve_coefficient = 10.0
+# Sub-skills level on about one-tenth of the core curve
+subskill_curve_factor = 0.1
+# XP per use = xp_coefficient * task difficulty * challenge * activity
+xp_coefficient = 10.0
+failure_xp_factor = 0.5
+# Child skills: parents get this share of the XP; start at a fraction of the
+# lower parent's level; skill weights are capped at this total.
+parent_xp_share = 0.3
+child_start_fraction = 0.25
+child_weight_cap = 1.3
+
+[skills.challenge]
+# Multiplier from raw chance: linear from raw 0 -> 50 -> 100
+at_raw_0 = 3.0
+at_raw_50 = 1.0
+at_raw_100 = 0.1
+
+[skills.activity]
+frequent = 1.0
+moderate = 2.0
+rare = 5.0
+
+# Rarity tiers: XP-needed multiplier and effect multiplier
+[skills.rarity.mundane]
+xp = 1.0
+effect = 1.0
+color = "white"
+[skills.rarity.honed]
+xp = 1.1
+effect = 1.05
+color = "blue"
+[skills.rarity.gift]
+xp = 1.25
+effect = 1.1
+color = "purple"
+[skills.rarity.art]
+xp = 1.5
+effect = 1.2
+color = "gold"
+[skills.rarity.secret]
+xp = 2.0
+effect = 1.35
+color = "orange"
+[skills.rarity.divine]
+xp = 3.0
+effect = 1.5
+color = "red"
+
+[attributes]
+# Sorted skill contributions count for a declining share; every skill past
+# the list counts at `tail`.
+falloff = [1.0, 0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]
+tail = 0.1
+
+# ---------------------------------------------------------------- Phase 3 ---
+[combat]
+# HP and damage after Defense are shown x10. The HP formula already gives
+# display units (END 16 -> 660 HP); damage formulas give internal units.
+display_scale = 10
+hp_base = 100.0
+hp_per_sqrt_end = 140.0
+stamina_base = 10.0
+stamina_per_sqrt = 5.0
+mana_base = 10.0
+mana_per_sqrt = 5.0
+# Turn queue: delay = weight * delay_scale / max(min_divisor, Speed + speed_offset)
+delay_scale = 100.0
+speed_offset = 20.0
+min_speed_divisor = 5.0
+damage_variance = 0.05
+crit_multiplier = 2.0
+# Crit = weapon crit + Precision level x this - enemy crit avoid.
+crit_per_precision_level = 0.1
+toughness_defense_divisor = 5.0
+resistance_skill_divisor = 5.0
+stamina_regen = 0.10
+two_handed_stagger_bonus = 1
+staggered_damage = 1.5
+# Implements grant a free, weak magic bolt (spell base and accuracy).
+bolt_base = 2.0
+bolt_accuracy = 60.0
+# Accuracy of an unarmed (Brawling) attack, standing in for a weapon's.
+unarmed_accuracy = 65.0
+# Scan always works. The scanner's Scan level decides how much it reveals
+# (levels at which each layer opens); the deepest scan of a type is kept.
+scan_mana = 3.0
+scan_reveal = { stats = 1, affinities = 5, moves = 10, drops = 15 }
+# Healing trains like an even match (challenge 1.0): XP uses the HP actually
+# restored, in damage units (display HP / display_scale), as the difficulty.
+heal_xp_raw = 50.0
+
+# Insight peeks at the next enemy move; Intimidation can rout weak enemies.
+intimidate_hp_below = 0.25
+boss_phase_thresholds = [0.66, 0.33]
+
+[combat.lone_wolf]
+party_size = 4
+per_empty_slot = 0.6666667  # 2/3
+level_floor = 0.25          # Lone Wolf 1 gives a quarter of the bonus
+# Share of the bonus each stat gets: stat multiplier = 1 + share x (mult - 1).
+# 1 = the full bonus, 0 = none. The doc applies the full bonus to all four,
+# but damage and turns stack (x3 each = 9x output): the simulator measured a
+# solo Lone Wolf at 5.8 people. At 0.45 for both (solo: x1.9 damage, x1.9
+# turns, x3 HP and Mana) it measures ~3.5 solo, ~3.5 duo, ~3.7 trio: a bit
+# above three people, short of a full party, smaller parties in order.
+share = { damage = 0.45, hp = 1.0, mana = 1.0, turns = 0.45 }
+
+[combat.caps]
+enabled = true
+player_max_hp = 9999
+enemy_max_hp = 999999
+damage = 9999
+max_stamina = 999
+max_mana = 999
+
+# Dual wielding: a free off-hand basic attack follows every melee weapon
+# action. Its penalties shrink linearly from level 0 to level 100. Tuned
+# gently: in 1v1 mirror duels an untrained dual wielder wins ~75-85%.
+[combat.dual_wielding]
+weapon_types = ["daggers", "swords"]
+hit_penalty_at_0 = 25.0
+hit_penalty_at_100 = 5.0
+damage_at_0 = 0.3
+damage_at_100 = 0.5
+
+# Shields: block chance = shield block + Shields level / divisor, up to max.
+# A block cuts the hit's damage by `reduction` (rising with Shields level).
+[combat.shields]
+block_per_level_divisor = 4.0
+max_block = 35.0
+reduction_at_0 = 0.35
+reduction_at_100 = 0.6
+
+# Ranged weapons (Marksmanship style): can't be parried. First strike: the
+# opening turn comes sooner, by this share of the normal delay.
+[combat.ranged]
+first_strike_at_0 = 0.25
+first_strike_at_100 = 0.75
+
+# Thrown items: damage x (1 + Throwing / divisor); a recoverable item comes
+# back after a won fight with chance recover_base + Throwing / divisor.
+[combat.throwing]
+damage_divisor = 200.0
+recover_base = 0.5
+recover_divisor = 200.0
+recover_max = 0.95
+
+[combat.weights]
+light = 0.8
+normal = 1.0
+heavy = 1.3
+big = 1.5
+per_notch_above_budget = 0.1
+item = 1.0
+
+[combat.notches]
+budget = 6
+power = [0.6, 0.8, 1.0, 1.25, 1.5]   # notch 1..5
+stagger = [5, 10, 15, 20, 30]        # notch 1..5
+
+[combat.costs]
+technique_base = 10.0
+technique_per_notch_above = 6.0
+technique_per_notch_below = 2.0
+technique_min = 4.0
+spell_base = 9.0
+spell_per_notch_above = 5.0
+spell_per_notch_below = 1.5
+spell_min = 3.0
+max_proficiency_discount = 0.5
+
+# Basic attacks: [power, stagger] notches. Free to use.
+[combat.basic_attacks]
+brawling = [2, 3]
+daggers = [2, 1]
+swords = [3, 2]
+axes = [4, 3]
+hammers = [3, 4]
+polearms = [3, 3]
+bows = [3, 2]
+crossbows = [4, 2]
+explosives = [4, 4]
+shield_bash = [1, 4]
+implement_bolt = [2, 1]
+
+[combat.stagger]
+regular = 100
+elite = 200
+boss = 400
+skill_divisor = 200.0
+weakness = 2.0
+pressured = 1.3
+crit = 1.5
+drain = 0.10
+growth = 1.25
+
+[combat.elements]
+weak = 1.5
+resist = 0.5
+immune = 0.0
+opposites = { fire = "water", water = "fire", earth = "wind", wind = "earth", light = "dark", dark = "light" }
+
+[combat.parry]
+per_level_divisor = 4.0
+max = 25.0
+counter_at = 50
+
+# Status effects: dot = share of max HP per turn; duration in the target's
+# turns (0 = until cured); persists = carries between fights. Outside fights
+# a persisting status counts down by `room_steps` for each room entered
+# (dealing that many turns of damage, but never below 1 HP).
+[combat.status.bleed]
+dot = 0.05
+duration = 3
+resisted_by = "toughness"
+[combat.status.burn]
+dot = 0.05
+duration = 3
+resisted_by = "fire_resistance"
+[combat.status.poison]
+dot = 0.03
+duration = 10
+room_steps = 3
+persists = true
+resisted_by = "poison_resistance"
+[combat.status.chill]
+speed = -10
+duration = 2
+resisted_by = "cold_resistance"
+[combat.status.stun]
+lose_turn = true
+duration = 1
+resisted_by = "toughness"
+[combat.status.fear]
+hit = -20
+no_skills = true
+duration = 2
+resisted_by = "resolve"
+[combat.status.blind]
+hit = -30
+duration = 2
+resisted_by = "perception"
+[combat.status.silence]
+no_spells = true
+duration = 2
+resisted_by = "resolve"
+[combat.status.taunted]
+duration = 2
+resisted_by = "resolve"
+
+# ---------------------------------------------------------------- Phase 4 ---
+# Balance simulator builds. Each stage is an "even" fighter: every attribute
+# at `attribute`, weapon/evasion skills at `skill`, gear chosen so a basic
+# hit and Defense land on the doc's targets (early ~110 / Def ~2, mid ~380 /
+# Def ~15, late ~680 / Def ~40).
+[balance]
+target_hits_low = 4.0
+target_hits_high = 6.5
+# Solo Lone Wolf 100 should be a bit stronger than three people, short of four.
+lone_wolf_target_people = 3.4
+lone_wolf_tolerance = 0.4
+# Lone Wolf worth is measured as the number of even enemies a party beats
+# half the time (a plain party of k should break even near k).
+lone_wolf_max_enemies = 9
+
+[balance.stages.early]
+attribute = 16
+skill = 16
+toughness = 10
+armor_skill = 16
+weapon_might = 1.0
+weapon_accuracy = 70.0
+weapon_crit = 5.0
+armor_rating = 0.0
+
+[balance.stages.mid]
+attribute = 170
+skill = 60
+toughness = 60
+armor_skill = 60
+weapon_might = 10.0
+weapon_accuracy = 70.0
+weapon_crit = 5.0
+armor_rating = 3.75
+
+[balance.stages.late]
+attribute = 550
+skill = 100
+toughness = 100
+armor_skill = 100
+weapon_might = 34.5
+weapon_accuracy = 70.0
+weapon_crit = 5.0
+armor_rating = 20.0
+
+# ---------------------------------------------------------------- Phase 5 ---
+[saves]
+manual_slots = 10
+
+# ---------------------------------------------------------------- Phase 6 ---
+# Placeholder numbers, to tune in testing.
+[calendar]
+start_date = "2026-04-06"
+slots = ["Morning", "Afternoon", "Evening", "Night"]
+# The Association authorizes portal entries (and trials) in these slots;
+# the shop and the errand job keep the same hours for now.
+association_slots = ["Morning", "Afternoon", "Evening"]
+shop_slots = ["Morning", "Afternoon", "Evening"]
+job_slots = ["Morning", "Afternoon", "Evening"]
+
+[economy]
+starting_money = 500
+# One full clear of the E-rank portal averages ~930 money: about a month's rent.
+rent = 900
+rent_day = 1
+grace_until_day = 5      # a late fee lands if rent is still unpaid after this day
+late_fee = 0.05          # of the monthly rent
+eviction_after_months = 2
+eviction_notice_days = 30
+sell_fraction = 0.5      # shops buy at half price
+
+[job.errands]
+name = "Association errands"
+base_pay = 25
+pay_per_success = 10
+# One check per skill per shift: [skill, difficulty]
+checks = [["running", 20], ["persuasion", 15]]
+
+[ranks]
+order = ["E", "D", "C", "B", "A", "S"]
+# Total attributes (all six) to be eligible for the next trial
+eligible = { D = 120, C = 300, B = 550, A = 850, S = 1200 }
+
+# ---------------------------------------------------------------- Phase 7 ---
+[party]
+max_size = 4  # including the protagonist
+
+[bonds]
+max_rank = 10
+# Total bond points needed for each rank (rank 1 = met).
+rank_points = [0, 10, 25, 45, 70, 100, 135, 175, 220, 270]
+# An offense lowers the ceiling (the highest rank the bond can reach, now or
+# after repair) by this many ranks unless the choice sets its own drop.
+offense_ceiling_drop = 1
+min_ceiling = 1
+
+# ---------------------------------------------------------------- Phase 8 ---
+[base]
+# Growth points needed for each biome level (level 1 when anchored).
+level_points = [0, 20, 50, 100, 170]
+# Growth from use: each won fight and each gathering attempt in the biome.
+growth_per_fight = 3
+growth_per_gather = 1
+# Each level above 1 raises every cap by this, and every regrowth rate by
+# this share of its base rate.
+cap_per_level = 1
+regrow_per_level = 0.25

@@ -1,0 +1,4 @@
+Interface art: "Hologram UI" asset pack (free for commercial use), supplied by the project owner.
+  Used here: buttons, round icon buttons, frames, bar images and icons.
+Fonts: Rajdhani (Indian Type Foundry) and Exo 2 (The Exo 2 Project Authors),
+  both under the SIL Open Font License 1.1 - see fonts/OFL-*.txt.
